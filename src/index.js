@@ -45,19 +45,23 @@ const uuid = () => crypto.randomUUID();
 
 async function ingest(env) {
   if (!env.DB) throw new Error("D1 binding DB unavailable");
+  const active = await env.DB.prepare("SELECT id FROM sync_runs WHERE status='running' AND started_at > datetime('now','-15 minutes') LIMIT 1").first();
+  if (active) return {status:"skipped",reason:"another ingestion is active",activeRunId:active.id};
+  const state = await env.DB.prepare("SELECT next_url,backfill_complete FROM ingestion_state WHERE source=?").bind(SOURCE).first();
+  const backfillComplete = Boolean(state?.backfill_complete);
   const started = new Date().toISOString();
   const run = await env.DB.prepare("INSERT INTO sync_runs (source,started_at,status) VALUES (?,?,'running')").bind(SOURCE,started).run();
   const runId = run.meta.last_row_id;
   let seen=0, created=0, updated=0, pagesFetched=0;
   try {
     const visited = new Set();
-    let nextUrl = FEED_URL;
-    const MAX_PAGES = 200;
-    while (nextUrl && pagesFetched < MAX_PAGES) {
+    let nextUrl = backfillComplete ? FEED_URL : (state?.next_url || FEED_URL);
+    const PAGE_LIMIT = backfillComplete ? 1 : 2;
+    while (nextUrl && pagesFetched < PAGE_LIMIT) {
       const pageUrl = new URL(nextUrl);
       if (!["www.indrastra.com","www.blogger.com"].includes(pageUrl.hostname) || !pageUrl.pathname.startsWith("/feeds/")) throw new Error("Rejected unexpected Blogger pagination URL");
       const normalizedUrl = pageUrl.toString();
-      if (visited.has(normalizedUrl)) break;
+      if (visited.has(normalizedUrl)) throw new Error("Blogger pagination loop detected");
       visited.add(normalizedUrl);
       const response = await fetch(normalizedUrl,{headers:{"user-agent":"IndraStra-NewsML/0.1 (+https://newsml.indrastra.com)"}});
       if (!response.ok) throw new Error("Blogger feed HTTP "+response.status+" at page "+(pagesFetched+1));
@@ -92,9 +96,10 @@ async function ingest(env) {
       const href=nextLink?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
       nextUrl=href?decodeXml(href):null;
     }
-    if (nextUrl && pagesFetched >= MAX_PAGES) throw new Error("Pagination safety limit reached ("+MAX_PAGES+" pages); run incomplete");
+    const complete = !nextUrl;
+    await env.DB.prepare("INSERT INTO ingestion_state (source,next_url,backfill_complete,updated_at) VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET next_url=excluded.next_url,backfill_complete=excluded.backfill_complete,updated_at=excluded.updated_at").bind(SOURCE,complete?null:nextUrl,complete?1:0,new Date().toISOString()).run();
     await env.DB.prepare("UPDATE sync_runs SET completed_at=?,status='completed',records_seen=?,records_created=?,records_updated=? WHERE id=?").bind(new Date().toISOString(),seen,created,updated,runId).run();
-    return {status:"completed",runId,recordsSeen:seen,recordsCreated:created,recordsUpdated:updated,pagesFetched};
+    return {status:"completed",runId,recordsSeen:seen,recordsCreated:created,recordsUpdated:updated,pagesFetched,backfillComplete:complete,nextPage:complete?null:nextUrl};
   } catch(e) {
     await env.DB.prepare("UPDATE sync_runs SET completed_at=?,status='failed',records_seen=?,records_created=?,records_updated=?,error_message=? WHERE id=?").bind(new Date().toISOString(),seen,created,updated,String(e?.message||e),runId).run();
     throw e;
@@ -105,7 +110,6 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
-    if (path === "/__backfill/nml-backfill-20261201-9d4c7e1f-3a8b-4f22-b6c1-0a57e3d8c9f4") { try { return json(await ingest(env)); } catch(e) { return json({status:"failed",error:String(e?.message||e)},500); } }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return json({ error: "method_not_allowed", message: "Public endpoints are read-only." }, 405, { allow: "GET, HEAD" });
     }
