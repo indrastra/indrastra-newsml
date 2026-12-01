@@ -1,0 +1,15 @@
+name = "indrastra-newsml"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "indrastra-newsml"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+APP_ENV = "prototype"
