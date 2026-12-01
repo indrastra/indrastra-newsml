@@ -114,7 +114,7 @@ async function ingest(env) {
               "INSERT INTO article_identifiers (article_id,scheme,identifier) SELECT id,'blogger',? FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) ORDER BY CASE WHEN canonical_url=? THEN 0 ELSE 1 END LIMIT 1 ON CONFLICT(scheme,identifier) DO NOTHING"
             ).bind(a.sourceId,a.url,a.sourceId,a.url),
             env.DB.prepare(
-              "INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) SELECT id,1,?,?,?,?,? FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) ORDER BY CASE WHEN canonical_url=? THEN 0 ELSE 1 END LIMIT 1 ON CONFLICT(article_id,version_number) DO NOTHING"
+              "INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) SELECT id,1,?,?,?,? FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) ORDER BY CASE WHEN canonical_url=? THEN 0 ELSE 1 END LIMIT 1 ON CONFLICT(article_id,version_number) DO NOTHING"
             ).bind(a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash}),a.url,a.sourceId,a.url)
           ]);
           existing = await env.DB.prepare(
