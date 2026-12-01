@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="IndraStra NewsML is an independent structured publishing and content-exchange service built around the IPTC NewsML-G2 standard.">
+<meta name="theme-color" content="#0b1d35">
+<title>IndraStra NewsML | Structured News. Standardized Exchange.</title>
+<style>
+:root{color-scheme:light;--ink:#10243e;--muted:#5b6b80;--blue:#0052d0;--pale:#edf4ff;--line:#dce5f0;--bg:#f7f9fc}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:white;line-height:1.6}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(1100px,calc(100% - 40px));margin:auto}
+header{border-bottom:1px solid var(--line);background:#fff}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-weight:750;letter-spacing:-.03em;font-size:20px;color:var(--ink)}.brand span{color:var(--blue)}.navlinks{display:flex;gap:24px;font-size:14px;font-weight:600}
+.hero{background:linear-gradient(120deg,#091a30 0%,#10345d 70%,#0b4d9c 100%);color:white;padding:88px 0 82px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.16em;color:#a9c9ff;font-weight:750}.hero h1{font-size:clamp(38px,6vw,64px);line-height:1.05;letter-spacing:-.045em;max-width:780px;margin:18px 0}.hero p{max-width:720px;color:#d8e5f8;font-size:19px;margin:0}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:8px;font-weight:700;font-size:14px}.primary{background:white;color:#0b2d57}.secondary{border:1px solid #7897bd;color:white}.section{padding:64px 0}.section.alt{background:var(--bg)}h2{font-size:30px;letter-spacing:-.03em;margin:0 0 12px}.lead{color:var(--muted);max-width:740px;margin:0 0 30px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:23px}.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}.tag{display:inline-block;background:var(--pale);color:#174f9d;border-radius:99px;padding:4px 9px;font-size:11px;font-weight:750;margin-bottom:14px}
+.endpoints{width:100%;border-collapse:collapse;background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden}.endpoints th,.endpoints td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);font-size:14px}.endpoints th{background:#f0f4f9;color:#344861}.endpoints code{font-size:13px;color:#174f9d}.status{display:inline-block;background:#fff4dc;color:#855200;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:750}
+.callout{border:1px solid #c9dcf8;background:#f3f7ff;border-radius:12px;padding:22px;color:#27415f}.callout strong{color:#143e77}
+footer{background:#0b1d35;color:#c4d2e5;padding:30px 0;font-size:13px}footer .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:760px){.nav{height:auto;padding:18px 0;align-items:flex-start;flex-direction:column}.navlinks{gap:16px;flex-wrap:wrap}.hero{padding:60px 0}.grid{grid-template-columns:1fr}.section{padding:46px 0}.endpoints{display:block;overflow-x:auto;white-space:nowrap}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="/">IndraStra <span>NewsML</span></a><nav class="navlinks"><a href="#about">About</a><a href="#capabilities">Capabilities</a><a href="#interface">Service interface</a><a href="https://github.com/indrastra/indrastra-newsml">GitHub</a></nav></div></header>
+<main>
+<section class="hero"><div class="wrap"><div class="eyebrow">An IndraStra Global infrastructure project</div><h1>Structured News.<br>Standardized Exchange.</h1><p>IndraStra NewsML is being developed as an open, machine-readable publishing and content-exchange service based on the IPTC NewsML-G2 standard.</p><div class="actions"><a class="btn primary" href="https://github.com/indrastra/indrastra-newsml">Explore the project on GitHub</a><a class="btn secondary" href="#interface">View service interface</a></div></div></section>
+<section class="section" id="about"><div class="wrap"><h2>A structured layer for editorial content</h2><p class="lead">NewsML-G2 provides a standardized way to describe and exchange news items and their associated metadata. IndraStra NewsML aims to connect publisher content with interoperable metadata, stable article references and machine-consumable delivery formats.</p><div class="callout"><strong>Development status:</strong> Early prototype. Public endpoints currently include demonstration data only. Automated ingestion, production metadata workflows and full IPTC schema validation are still under development.</div></div></section>
+<section class="section alt" id="capabilities"><div class="wrap"><h2>Designed for interoperability</h2><p class="lead">The service is being built incrementally, with a clear separation between the public content interface and restricted editorial operations.</p><div class="grid">
+<div class="card"><span class="tag">CONTENT</span><h3>Structured article metadata</h3><p>Represent headlines, creators, publishers, publication dates, language, subjects, rights and canonical source links.</p></div>
+<div class="card"><span class="tag">STANDARDS</span><h3>NewsML-G2 XML</h3><p>Generate standardized XML representations aligned with IPTC schemas, catalogs and NewsCodes.</p></div>
+<div class="card"><span class="tag">DELIVERY</span><h3>Feeds and APIs</h3><p>Provide public article representations and machine-readable discovery interfaces for downstream systems.</p></div>
+<div class="card"><span class="tag">LIFECYCLE</span><h3>Versions and corrections</h3><p>Maintain article history and distinguish original publication from subsequent updates and corrections.</p></div>
+<div class="card"><span class="tag">IDENTITY</span><h3>Independent article references</h3><p>Maintain service-level article IDs while allowing optional mappings to external identifiers in the future.</p></div>
+<div class="card"><span class="tag">INTEGRATION</span><h3>Publisher ingestion</h3><p>Planned ingestion from IndraStra.com and extensible connections to other editorial systems.</p></div>
+</div></div></section>
+<section class="section" id="interface"><div class="wrap"><h2>Service interface</h2><p class="lead">The following prototype routes are available for technical testing. Responses may contain demonstration records and should not yet be treated as production content.</p>
+<table class="endpoints"><thead><tr><th>Endpoint</th><th>Purpose</th><th>Status</th></tr></thead><tbody>
+<tr><td><code>/health</code></td><td>Service health check</td><td><span class="status">Prototype</span></td></tr>
+<tr><td><code>/article/100001.xml</code></td><td>Demonstration NewsML-G2 XML</td><td><span class="status">Fixture data</span></td></tr>
+<tr><td><code>/api/v1/articles/100001</code></td><td>Demonstration article metadata JSON</td><td><span class="status">Fixture data</span></td></tr>
+<tr><td><code>/feed</code></td><td>Demonstration Atom discovery feed</td><td><span class="status">Fixture data</span></td></tr>
+</tbody></table>
+</div></section>
+<section class="section alt"><div class="wrap"><h2>Independent by design</h2><p class="lead">IndraStra NewsML is a standalone service. It does not require IndraStra ID, IndraStra MCP or the IndraStra Article Registry to operate. Optional integrations can be considered later without coupling the core service to those projects.</p><div class="grid"><div class="card"><h3>Infrastructure</h3><p>Cloudflare Workers and D1, with additional storage and caching introduced only when needed.</p></div><div class="card"><h3>Access model</h3><p>Public read access for published content; ingestion and administrative actions restricted to authorized operators.</p></div><div class="card"><h3>Open development</h3><p>Project source, issues and implementation progress are maintained in the public GitHub repository.</p></div></div></div></section>
+</main>
+<footer><div class="wrap foot"><div>© 2026 IndraStra Global Publishing Solutions Inc. · IndraStra NewsML</div><div><a href="https://github.com/indrastra/indrastra-newsml" style="color:#c4d2e5">Source code on GitHub</a></div></div></footer>
+</body></html>
