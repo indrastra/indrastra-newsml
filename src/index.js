@@ -55,7 +55,7 @@ async function ingest(env) {
     const MAX_PAGES = 200;
     while (nextUrl && pagesFetched < MAX_PAGES) {
       const pageUrl = new URL(nextUrl);
-      if (pageUrl.hostname !== "www.indrastra.com" || !pageUrl.pathname.startsWith("/feeds/")) throw new Error("Rejected unexpected Blogger pagination URL");
+      if (!["www.indrastra.com","www.blogger.com"].includes(pageUrl.hostname) || !pageUrl.pathname.startsWith("/feeds/")) throw new Error("Rejected unexpected Blogger pagination URL");
       const normalizedUrl = pageUrl.toString();
       if (visited.has(normalizedUrl)) break;
       visited.add(normalizedUrl);
