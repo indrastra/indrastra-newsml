@@ -45,63 +45,130 @@ const uuid = () => crypto.randomUUID();
 
 async function ingest(env) {
   if (!env.DB) throw new Error("D1 binding DB unavailable");
-  const active = await env.DB.prepare("SELECT id FROM sync_runs WHERE status='running' AND started_at > datetime('now','-15 minutes') LIMIT 1").first();
+
+  // Close abandoned runs so they remain visible as failures, not permanently "running".
+  await env.DB.prepare(
+    "UPDATE sync_runs SET status='failed', completed_at=?, error_message=COALESCE(error_message,'Recovered stale run after worker interruption') WHERE status='running' AND started_at <= datetime('now','-15 minutes')"
+  ).bind(new Date().toISOString()).run();
+
+  const active = await env.DB.prepare(
+    "SELECT id FROM sync_runs WHERE status='running' AND started_at > datetime('now','-15 minutes') LIMIT 1"
+  ).first();
   if (active) return {status:"skipped",reason:"another ingestion is active",activeRunId:active.id};
+
   const state = await env.DB.prepare("SELECT next_url,backfill_complete FROM ingestion_state WHERE source=?").bind(SOURCE).first();
-  const backfillComplete = Boolean(state?.backfill_complete);
+  const backfillComplete = Number(state?.backfill_complete || 0) === 1;
   const started = new Date().toISOString();
   const run = await env.DB.prepare("INSERT INTO sync_runs (source,started_at,status) VALUES (?,?,'running')").bind(SOURCE,started).run();
   const runId = run.meta.last_row_id;
   let seen=0, created=0, updated=0, pagesFetched=0;
+
   try {
-    const visited = new Set();
     let nextUrl = backfillComplete ? FEED_URL : (state?.next_url || FEED_URL);
-    const PAGE_LIMIT = backfillComplete ? 1 : 2;
-    while (nextUrl && pagesFetched < PAGE_LIMIT) {
-      const pageUrl = new URL(nextUrl);
-      if (!["www.indrastra.com","www.blogger.com"].includes(pageUrl.hostname) || !pageUrl.pathname.startsWith("/feeds/")) throw new Error("Rejected unexpected Blogger pagination URL");
+    const pageLimit = backfillComplete ? 1 : 2;
+    const visited = new Set();
+
+    while (nextUrl && pagesFetched < pageLimit) {
+      const pageUrl = new URL(nextUrl, FEED_URL);
+      if (pageUrl.protocol !== "https:" ||
+          !["www.indrastra.com","indrastra.com","www.blogger.com"].includes(pageUrl.hostname) ||
+          !pageUrl.pathname.startsWith("/feeds/")) {
+        throw new Error("Rejected unexpected Blogger pagination URL: " + pageUrl.origin + pageUrl.pathname);
+      }
       const normalizedUrl = pageUrl.toString();
       if (visited.has(normalizedUrl)) throw new Error("Blogger pagination loop detected");
       visited.add(normalizedUrl);
-      const response = await fetch(normalizedUrl,{headers:{"user-agent":"IndraStra-NewsML/0.1 (+https://newsml.indrastra.com)"}});
-      if (!response.ok) throw new Error("Blogger feed HTTP "+response.status+" at page "+(pagesFetched+1));
+
+      const response = await fetch(normalizedUrl, {
+        headers: {"user-agent":"IndraStra-NewsML/0.2 (+https://newsml.indrastra.com)"},
+        redirect: "follow"
+      });
+      if (!response.ok) throw new Error("Blogger feed HTTP " + response.status + " at page " + (pagesFetched+1));
+      const finalUrl = new URL(response.url || normalizedUrl);
+      if (finalUrl.protocol !== "https:" ||
+          !["www.indrastra.com","indrastra.com","www.blogger.com"].includes(finalUrl.hostname) ||
+          !finalUrl.pathname.startsWith("/feeds/")) {
+        throw new Error("Blogger feed redirected to an unapproved URL");
+      }
+
       const feed = await response.text();
       pagesFetched++;
-      const entries=atomEntries(feed);
-      seen+=entries.length;
+      const entries = atomEntries(feed);
+      seen += entries.length;
+
       for (const a of entries) {
-        const text=stripHtml(a.bodyHtml);
-        const hash=await sha256([a.title,a.bodyHtml,a.author,a.published,a.updated].join("\n"));
-        const existing=await env.DB.prepare("SELECT id,uuid,headline,body_html,body_text,author,published_at,updated_at FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) LIMIT 1").bind(a.url,a.sourceId).first();
+        const text = stripHtml(a.bodyHtml);
+        const hash = await sha256([a.title,a.bodyHtml,a.author,a.published,a.updated].join("\n"));
+        let existing = await env.DB.prepare(
+          "SELECT id,uuid,canonical_url,source_id,headline,body_html,body_text,author,published_at,updated_at FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) LIMIT 1"
+        ).bind(a.url,a.sourceId).first();
+
         if (!existing) {
-          const articleUuid=uuid();
-          const ins=await env.DB.prepare("INSERT INTO articles (uuid,canonical_url,source_platform,source_id,headline,language,publisher,author,published_at,updated_at,content_type,status,body_html,body_text) VALUES (?,?,?,?,?,'en','IndraStra Global',?,?,?,'article','published',?,?)").bind(articleUuid,a.url,"blogger",a.sourceId,a.title,a.author||null,a.published||null,a.updated||null,a.bodyHtml,text).run();
-          const articleId=ins.meta.last_row_id;
-          await env.DB.prepare("INSERT INTO article_identifiers (article_id,scheme,identifier) VALUES (?,?,?)").bind(articleId,"blogger",a.sourceId).run();
-          await env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) VALUES (?,1,?,?,?,?)").bind(articleId,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash})).run();
+          // D1 batch is transactional. Related rows are selected by the source key,
+          // avoiding a partial article/identifier/version write on an interrupted run.
+          await env.DB.batch([
+            env.DB.prepare(
+              "INSERT INTO articles (uuid,canonical_url,source_platform,source_id,headline,language,publisher,author,published_at,updated_at,content_type,status,body_html,body_text) VALUES (?,?, 'blogger',?,?,'en','IndraStra Global',?,?,?,'article','published',?,?) ON CONFLICT(canonical_url) DO NOTHING"
+            ).bind(uuid(),a.url,a.sourceId,a.title,a.author||null,a.published||null,a.updated||null,a.bodyHtml,text),
+            env.DB.prepare(
+              "INSERT INTO article_identifiers (article_id,scheme,identifier) SELECT id,'blogger',? FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) ORDER BY CASE WHEN canonical_url=? THEN 0 ELSE 1 END LIMIT 1 ON CONFLICT(scheme,identifier) DO NOTHING"
+            ).bind(a.sourceId,a.url,a.sourceId,a.url),
+            env.DB.prepare(
+              "INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) SELECT id,1,?,?,?,?,? FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) ORDER BY CASE WHEN canonical_url=? THEN 0 ELSE 1 END LIMIT 1 ON CONFLICT(article_id,version_number) DO NOTHING"
+            ).bind(a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash}),a.url,a.sourceId,a.url)
+          ]);
+          existing = await env.DB.prepare(
+            "SELECT id,uuid,canonical_url,source_id,headline,body_html,body_text,author,published_at,updated_at FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) LIMIT 1"
+          ).bind(a.url,a.sourceId).first();
+          if (!existing) throw new Error("Article write did not produce a retrievable record: " + a.sourceId);
           created++;
         } else {
-          const oldHash=await sha256([existing.headline,existing.body_html,existing.author,existing.published_at,existing.updated_at].join("\n"));
-          if (oldHash!==hash) {
-            const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM article_versions WHERE article_id=?").bind(existing.id).first();
-            const next=(count?.n||0)+1;
-            await env.DB.prepare("UPDATE articles SET headline=?,author=?,published_at=?,updated_at=?,body_html=?,body_text=?,modified_at=CURRENT_TIMESTAMP WHERE id=?").bind(a.title,a.author||null,a.published||null,a.updated||null,a.bodyHtml,text,existing.id).run();
-            await env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) VALUES (?,?,?,?,?,?)").bind(existing.id,next,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash})).run();
+          const oldHash = await sha256([existing.headline,existing.body_html,existing.author,existing.published_at,existing.updated_at].join("\n"));
+          if (oldHash !== hash) {
+            const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM article_versions WHERE article_id=?").bind(existing.id).first();
+            const versionNumber = Number(count?.n || 0) + 1;
+            await env.DB.batch([
+              env.DB.prepare("UPDATE articles SET headline=?,author=?,published_at=?,updated_at=?,body_html=?,body_text=?,modified_at=CURRENT_TIMESTAMP WHERE id=?")
+                .bind(a.title,a.author||null,a.published||null,a.updated||null,a.bodyHtml,text,existing.id),
+              env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) VALUES (?,?,?,?,?,?) ON CONFLICT(article_id,version_number) DO NOTHING")
+                .bind(existing.id,versionNumber,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash}))
+            ]);
             updated++;
           }
+          // Repair missing auxiliary rows left by earlier interrupted writes.
+          await env.DB.batch([
+            env.DB.prepare("INSERT INTO article_identifiers (article_id,scheme,identifier) VALUES (?,'blogger',?) ON CONFLICT(scheme,identifier) DO NOTHING").bind(existing.id,a.sourceId),
+            env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) SELECT ?,1,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM article_versions WHERE article_id=?)")
+              .bind(existing.id,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash}),existing.id)
+          ]);
         }
       }
-      const links=[...feed.matchAll(/<link\b([^>]*)\/?\s*>/gi)].map(m=>m[1]);
-      const nextLink=links.find(attrs=>/\brel\s*=\s*["']next["']/i.test(attrs));
-      const href=nextLink?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
-      nextUrl=href?decodeXml(href):null;
+
+      const links = [...feed.matchAll(/<link\b([^>]*)\/?\s*>/gi)].map(m=>m[1]);
+      const nextLink = links.find(attrs=>/\brel\s*=\s*["']next["']/i.test(attrs));
+      const href = nextLink?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+      const candidate = href ? new URL(decodeXml(href), pageUrl).toString() : null;
+      if (candidate && visited.has(candidate)) throw new Error("Blogger pagination loop detected");
+      nextUrl = candidate;
+
+      // Commit the cursor after each fully processed page. If a later page fails,
+      // the next scheduled execution resumes from the last completed page.
+      const complete = !nextUrl;
+      await env.DB.prepare(
+        "INSERT INTO ingestion_state (source,next_url,backfill_complete,updated_at) VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET next_url=excluded.next_url,backfill_complete=excluded.backfill_complete,updated_at=excluded.updated_at"
+      ).bind(SOURCE,complete?null:nextUrl,complete?1:0,new Date().toISOString()).run();
     }
-    const complete = !nextUrl;
-    await env.DB.prepare("INSERT INTO ingestion_state (source,next_url,backfill_complete,updated_at) VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET next_url=excluded.next_url,backfill_complete=excluded.backfill_complete,updated_at=excluded.updated_at").bind(SOURCE,complete?null:nextUrl,complete?1:0,new Date().toISOString()).run();
-    await env.DB.prepare("UPDATE sync_runs SET completed_at=?,status='completed',records_seen=?,records_created=?,records_updated=? WHERE id=?").bind(new Date().toISOString(),seen,created,updated,runId).run();
-    return {status:"completed",runId,recordsSeen:seen,recordsCreated:created,recordsUpdated:updated,pagesFetched,backfillComplete:complete,nextPage:complete?null:nextUrl};
+
+    const completedState = await env.DB.prepare("SELECT backfill_complete,next_url FROM ingestion_state WHERE source=?").bind(SOURCE).first();
+    const complete = Number(completedState?.backfill_complete || 0) === 1;
+    await env.DB.prepare(
+      "UPDATE sync_runs SET completed_at=?,status='completed',records_seen=?,records_created=?,records_updated=? WHERE id=?"
+    ).bind(new Date().toISOString(),seen,created,updated,runId).run();
+    return {status:"completed",runId,recordsSeen:seen,recordsCreated:created,recordsUpdated:updated,pagesFetched,backfillComplete:complete,nextPage:completedState?.next_url||null};
   } catch(e) {
-    await env.DB.prepare("UPDATE sync_runs SET completed_at=?,status='failed',records_seen=?,records_created=?,records_updated=?,error_message=? WHERE id=?").bind(new Date().toISOString(),seen,created,updated,String(e?.message||e),runId).run();
+    await env.DB.prepare(
+      "UPDATE sync_runs SET completed_at=?,status='failed',records_seen=?,records_created=?,records_updated=?,error_message=? WHERE id=?"
+    ).bind(new Date().toISOString(),seen,created,updated,String(e?.message||e),runId).run();
     throw e;
   }
 }
