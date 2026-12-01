@@ -21,7 +21,7 @@
 
 ## Milestone 2 — NewsML-G2 conformance
 - [x] Target release decision: NewsML-G2 2.36
-- [ ] Obtain/pin official IPTC 2.36 schema bundle and catalog version 42
+- [ ] Obtain and pin official IPTC 2.36 schema bundle and Catalog 42
 - [ ] Implement XML generation against pinned schema
 - [ ] Add schema-validation tests and golden XML fixtures
 - [ ] Add controlled NewsCodes mapping
@@ -32,14 +32,20 @@
 - [x] Stable source ID and canonical URL deduplication
 - [x] Article content extraction and normalization
 - [x] Import audit records
-- [x] Initial feed import (59 articles)
-- [x] Incremental scheduled ingestion every six hours
+- [x] Initial feed import
 - [x] Article version records
-- [ ] Historical feed pagination/backfill
+- [x] Resumable pagination importer implemented
+- [x] Cursor persistence through the `ingestion_state` table
+- [ ] Verify first successful historical backfill batch
+- [ ] Verify cursor advances across multiple scheduled runs
+- [ ] Complete and reconcile historical archive backfill
+- [ ] Verify incremental ingestion after backfill completion
 - [ ] Robust update/correction handling tests
 - [ ] Retry and failure-resilience improvements
 - [ ] Add ingestion failure alerts
 - [ ] Enrich and preserve Blogger labels/categories
+
+**Operational note:** The latest checked D1 state contained 61 article records, no initialized `indrastra-blogger` cursor and no successful historical page batch. The Blogger feed metadata reports 5,216 entries, but this is not a verified unique-article count. The scheduled trigger is temporarily configured every 30 minutes during verification.
 
 ## Milestone 4 — Operations and security
 - [x] Protected-by-design ingestion (scheduled internal handler; no public write route)
@@ -49,12 +55,13 @@
 - [ ] Monitoring, logs and error alerting
 - [ ] Backups and recovery runbook
 - [ ] Production launch checklist and fresh external verification
+- [ ] Restore normal six-hour schedule after historical backfill is complete and reconciled
 
 ## Milestone 5 — Launch readiness
 - [ ] Automated parser/API tests
 - [ ] XML schema validation
 - [ ] API contract and error handling checks
 - [ ] Feed backfill verified and reconciled
-- [ ] Scheduled ingestion verified with a real run
+- [ ] Scheduled ingestion verified with successful real runs
 - [ ] Monitoring and recovery procedures documented
 - [ ] Final production readiness review
