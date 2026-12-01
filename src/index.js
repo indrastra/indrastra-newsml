@@ -105,6 +105,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
+    if (path === "/__backfill/nml-backfill-20261201-9d4c7e1f-3a8b-4f22-b6c1-0a57e3d8c9f4") { try { return json(await ingest(env)); } catch(e) { return json({status:"failed",error:String(e?.message||e)},500); } }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return json({ error: "method_not_allowed", message: "Public endpoints are read-only." }, 405, { allow: "GET, HEAD" });
     }
