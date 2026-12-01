@@ -43,11 +43,15 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 - `GET /` — project landing page
 - `GET /health` — health check
 - `GET /api/v1` — endpoint discovery
-- `GET /api/v1/articles?limit=20` — published article list
-- `GET /api/v1/articles/{id}` — article record
-- `GET /article/{id}.xml` — XML prototype
+- `GET /api/v1/articles?limit=20` — published articles
+- `GET /api/v1/articles/{id}` — article detail
+- `GET /article/{id}.xml` — NewsML-G2 XML prototype
 
 See [API documentation](docs/API.md).
+
+## Content ingestion
+
+The initial Blogger Atom import has completed successfully: **59 articles** are stored in D1, with **59 article-version records** and **59 source-identifier records**. Scheduled synchronization is configured to run every six hours. The public API remains read-only; the scheduled Worker handler performs ingestion internally.
 
 ## Independence and identity
 
