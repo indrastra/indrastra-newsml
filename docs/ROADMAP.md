@@ -6,8 +6,9 @@
 - [x] Cloudflare Worker/D1 infrastructure
 - [x] Custom domain binding enabled for newsml.indrastra.com
 - [x] D1 database inspected and preserved
-- [x] Worker deployment and D1 binding verified through Cloudflare API
-- [ ] External DNS/TLS/public endpoint verification
+- [x] Worker deployment and D1 binding verified
+- [x] Public hostname and TLS externally verified
+- [x] Public API endpoints externally verified
 
 ## Milestone 1 — Read API
 - [x] Worker route skeleton
@@ -15,8 +16,8 @@
 - [x] D1-backed article listing and article lookup
 - [x] XML route prototype
 - [x] Worker deployed
-- [ ] External live endpoint testing
-- [ ] Add automated tests
+- [x] Public endpoint testing
+- [ ] Automated tests
 
 ## Milestone 2 — NewsML-G2 conformance
 - [ ] Confirm target NewsML-G2 version
@@ -26,15 +27,20 @@
 - [ ] Add controlled NewsCodes mapping
 
 ## Milestone 3 — Ingestion
-- [ ] Blogger Atom feed parser
-- [ ] Stable source ID and canonical URL deduplication
-- [ ] Article content extraction and normalization
-- [ ] Import audit records
-- [ ] Incremental feed ingestion
+- [x] Blogger Atom feed parser
+- [x] Stable source ID and canonical URL deduplication
+- [x] Article content extraction and normalization
+- [x] Import audit records
+- [x] Initial feed import (59 articles)
+- [x] Incremental scheduled ingestion every six hours
+- [x] Article version records
+- [ ] Historical feed pagination/backfill
+- [ ] Robust update/correction handling tests
+- [ ] Add ingestion failure alerts
 
 ## Milestone 4 — Operations and security
-- [ ] Protected ingestion endpoint
-- [ ] Admin authentication/authorization
+- [x] Protected-by-design ingestion (scheduled internal handler; no public write route)
+- [ ] Admin authentication/authorization for future controls
 - [ ] Rate limiting and abuse protection
 - [x] Cloudflare Worker observability enabled
 - [ ] Monitoring, logs and error alerting
