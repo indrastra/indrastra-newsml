@@ -43,7 +43,7 @@ footer{background:#0d67d7;color:#bfcee1;padding:29px 0;font-size:12px}.foot{disp
 <section class="section" id="overview"><div class="wrap">
 <div class="kicker">01 / Project overview</div><h2>A structured layer between publishing and distribution</h2>
 <p class="lead">Online articles are commonly published as web pages, but their metadata and structure can be interpreted differently by downstream platforms. IndraStra NewsML aims to add a consistent, standards-oriented representation that systems can retrieve, process and exchange.</p>
-<div class="callout warning"><strong>Development status: Early prototype.</strong> The service infrastructure and demonstration routes have been deployed. Article ingestion, production metadata workflows, persistent live records and validation against the official IPTC schema are under development. Demonstration records are not genuine editorial publications.</div>
+<div class="callout"><strong>Development status: Core service deployed.</strong> The Cloudflare Worker, custom domain, D1 database, read-only API, initial article ingestion and six-hour scheduled ingestion configuration are deployed. The database currently contains 59 article records. Production readiness work remains in progress, including scheduled-run verification, historical backfill, automated tests, NewsML-G2 schema/catalog validation, retries, alerting and backup/recovery testing.</div>
 </div></section>
 <section class="section alt" id="objectives"><div class="wrap">
 <div class="kicker">02 / Objectives</div><h2>Project objectives</h2><p class="lead">The project is intended to provide an open, publisher-operated content exchange layer with clear provenance and standards-aligned metadata.</p>
