@@ -14,9 +14,20 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 - Maintain independent article references while permitting optional mappings to ARK, DOI and other identifiers.
 - Support content interoperability, syndication and downstream research or information systems.
 
-## Project status
+## Current status
 
-**Early prototype / active development.** A Cloudflare Worker and an independent Cloudflare D1 database have been provisioned. Prototype routes use demonstration fixtures. The production ingestion pipeline, database-backed public records, comprehensive NewsML-G2 generation and official IPTC schema validation remain in development. Demonstration content must not be treated as genuine editorial output.
+**Prototype deployed; ingestion and standards conformance remain under development.**
+
+- GitHub repository and project landing page source established.
+- Cloudflare Worker deployed as `indrastra-newsml`.
+- Custom domain binding enabled for `newsml.indrastra.com`.
+- Cloudflare D1 database provisioned and inspected.
+- Existing D1 schema preserved; no destructive migration was applied.
+- Worker is bound to D1 and provides public read-only routes.
+- Landing page HTML is served from the Worker root.
+- Public network verification is pending; the available external verification tool could not retrieve the hostname.
+- No article records have been ingested yet.
+- NewsML-G2 XML output is a prototype and has not yet passed official IPTC schema validation.
 
 ## Architecture
 
@@ -25,38 +36,52 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 - **Optional services:** Workers KV and Cloudflare cache
 - **Source ingestion:** Blogger Atom feed / supported Blogger APIs
 - **Structured content standard:** IPTC NewsML-G2
-- **Public service hostname:** `newsml.indrastra.com` (custom-domain binding provisioned; DNS/TLS activation may still be pending)
+- **Public service hostname:** `newsml.indrastra.com`
+
+## Public API
+
+- `GET /` — project landing page
+- `GET /health` — health check
+- `GET /api/v1` — endpoint discovery
+- `GET /api/v1/articles?limit=20` — published article list
+- `GET /api/v1/articles/{id}` — article record
+- `GET /article/{id}.xml` — XML prototype
+
+See [API documentation](docs/API.md).
 
 ## Independence and identity
 
 IndraStra NewsML is a standalone project. It does not require IndraStra ID, IndraStra MCP or the IndraStra Article Registry.
 
-The planned data model separates:
-- Internal UUID (database primary key)
-- Public numeric NewsML article ID
+The current D1 model includes:
+- Numeric article ID
+- UUID
 - Source platform and source record ID
 - Canonical article URL
-- Optional external identifiers (ARK, DOI, etc.)
+- Optional external identifier mappings
+- Article version history
+- Ingestion/synchronization audit records
 
-External identifier mapping is supported as a future extension, not a launch dependency.
+External identifier mapping is an extension, not a launch dependency.
 
 ## Access model
 
-The initial design provides public read access to published content, with no registration or API key required for basic reading. Ingestion and administrative write operations are restricted to authorized operators.
+The initial design provides public read access to published content, with no registration or API key required for basic reading. Ingestion and administrative write operations will be restricted to authorized operators. The deployed public API is currently read-only.
 
 ## Public project website
 
-The service landing page is served at `https://newsml.indrastra.com/` after DNS and certificate activation. Its source is maintained in [site/index.html](site/index.html).
+`https://newsml.indrastra.com/`  
+Source: [site/index.html](site/index.html)
 
 ## Repository layout
 
 ```
 src/                 Worker application
-migrations/d1/       D1 schema migrations
-standards/           IPTC schemas, catalogs and mappings
-tests/               Unit, integration and XML validation tests
-docs/                Architecture, roadmap and operational guides
-site/                Public service landing page
+migrations/d1/       D1 schema baseline and incremental migrations
+standards/           IPTC schemas, catalogs and mappings (planned)
+tests/               Unit, integration and XML validation tests (planned)
+docs/                Architecture, roadmap, API and operations
+site/                Public project landing page source
 wrangler.toml        Wrangler configuration
 ```
 
@@ -64,9 +89,10 @@ wrangler.toml        Wrangler configuration
 
 - [IPTC](https://www.iptc.org/)
 - [IPTC NewsML-G2](https://www.iptc.org/standards/newsml-g2/)
-- [Project architecture](docs/ARCHITECTURE.md)
-- [Development roadmap](docs/ROADMAP.md)
-- [Deployment guide](docs/DEPLOYMENT.md)
+- [API](docs/API.md)
+- [D1 schema](docs/D1-SCHEMA.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Deployment](docs/DEPLOYMENT.md)
 
 ## Publisher and contact
 
