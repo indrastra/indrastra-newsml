@@ -48,37 +48,53 @@ async function ingest(env) {
   const started = new Date().toISOString();
   const run = await env.DB.prepare("INSERT INTO sync_runs (source,started_at,status) VALUES (?,?,'running')").bind(SOURCE,started).run();
   const runId = run.meta.last_row_id;
-  let seen=0, created=0, updated=0;
+  let seen=0, created=0, updated=0, pagesFetched=0;
   try {
-    const response = await fetch(FEED_URL,{headers:{"user-agent":"IndraStra-NewsML/0.1 (+https://newsml.indrastra.com)"}});
-    if (!response.ok) throw new Error("Blogger feed HTTP "+response.status);
-    const feed = await response.text();
-    const entries=atomEntries(feed);
-    seen=entries.length;
-    for (const a of entries) {
-      const text=stripHtml(a.bodyHtml);
-      const hash=await sha256([a.title,a.bodyHtml,a.author,a.published,a.updated].join("\n"));
-      const existing=await env.DB.prepare("SELECT id,uuid,headline,body_html,body_text,author,published_at,updated_at FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) LIMIT 1").bind(a.url,a.sourceId).first();
-      if (!existing) {
-        const articleUuid=uuid();
-        const ins=await env.DB.prepare("INSERT INTO articles (uuid,canonical_url,source_platform,source_id,headline,language,publisher,author,published_at,updated_at,content_type,status,body_html,body_text) VALUES (?,?,?,?,?,'en','IndraStra Global',?,?,?,'article','published',?,?)").bind(articleUuid,a.url,"blogger",a.sourceId,a.title,a.author||null,a.published||null,a.updated||null,a.bodyHtml,text).run();
-        const articleId=ins.meta.last_row_id;
-        await env.DB.prepare("INSERT INTO article_identifiers (article_id,scheme,identifier) VALUES (?,?,?)").bind(articleId,"blogger",a.sourceId).run();
-        await env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) VALUES (?,1,?,?,?,?)").bind(articleId,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash})).run();
-        created++;
-      } else {
-        const oldHash=await sha256([existing.headline,existing.body_html,existing.author,existing.published_at,existing.updated_at].join("\n"));
-        if (oldHash!==hash) {
-          const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM article_versions WHERE article_id=?").bind(existing.id).first();
-          const next=(count?.n||0)+1;
-          await env.DB.prepare("UPDATE articles SET headline=?,author=?,published_at=?,updated_at=?,body_html=?,body_text=?,modified_at=CURRENT_TIMESTAMP WHERE id=?").bind(a.title,a.author||null,a.published||null,a.updated||null,a.bodyHtml,text,existing.id).run();
-          await env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) VALUES (?,?,?,?,?,?)").bind(existing.id,next,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash})).run();
-          updated++;
+    const visited = new Set();
+    let nextUrl = FEED_URL;
+    const MAX_PAGES = 200;
+    while (nextUrl && pagesFetched < MAX_PAGES) {
+      const pageUrl = new URL(nextUrl);
+      if (pageUrl.hostname !== "www.indrastra.com" || !pageUrl.pathname.startsWith("/feeds/")) throw new Error("Rejected unexpected Blogger pagination URL");
+      const normalizedUrl = pageUrl.toString();
+      if (visited.has(normalizedUrl)) break;
+      visited.add(normalizedUrl);
+      const response = await fetch(normalizedUrl,{headers:{"user-agent":"IndraStra-NewsML/0.1 (+https://newsml.indrastra.com)"}});
+      if (!response.ok) throw new Error("Blogger feed HTTP "+response.status+" at page "+(pagesFetched+1));
+      const feed = await response.text();
+      pagesFetched++;
+      const entries=atomEntries(feed);
+      seen+=entries.length;
+      for (const a of entries) {
+        const text=stripHtml(a.bodyHtml);
+        const hash=await sha256([a.title,a.bodyHtml,a.author,a.published,a.updated].join("\n"));
+        const existing=await env.DB.prepare("SELECT id,uuid,headline,body_html,body_text,author,published_at,updated_at FROM articles WHERE canonical_url=? OR (source_platform='blogger' AND source_id=?) LIMIT 1").bind(a.url,a.sourceId).first();
+        if (!existing) {
+          const articleUuid=uuid();
+          const ins=await env.DB.prepare("INSERT INTO articles (uuid,canonical_url,source_platform,source_id,headline,language,publisher,author,published_at,updated_at,content_type,status,body_html,body_text) VALUES (?,?,?,?,?,'en','IndraStra Global',?,?,?,'article','published',?,?)").bind(articleUuid,a.url,"blogger",a.sourceId,a.title,a.author||null,a.published||null,a.updated||null,a.bodyHtml,text).run();
+          const articleId=ins.meta.last_row_id;
+          await env.DB.prepare("INSERT INTO article_identifiers (article_id,scheme,identifier) VALUES (?,?,?)").bind(articleId,"blogger",a.sourceId).run();
+          await env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) VALUES (?,1,?,?,?,?)").bind(articleId,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash})).run();
+          created++;
+        } else {
+          const oldHash=await sha256([existing.headline,existing.body_html,existing.author,existing.published_at,existing.updated_at].join("\n"));
+          if (oldHash!==hash) {
+            const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM article_versions WHERE article_id=?").bind(existing.id).first();
+            const next=(count?.n||0)+1;
+            await env.DB.prepare("UPDATE articles SET headline=?,author=?,published_at=?,updated_at=?,body_html=?,body_text=?,modified_at=CURRENT_TIMESTAMP WHERE id=?").bind(a.title,a.author||null,a.published||null,a.updated||null,a.bodyHtml,text,existing.id).run();
+            await env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) VALUES (?,?,?,?,?,?)").bind(existing.id,next,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash})).run();
+            updated++;
+          }
         }
       }
+      const links=[...feed.matchAll(/<link\b([^>]*)\/?\s*>/gi)].map(m=>m[1]);
+      const nextLink=links.find(attrs=>/\brel\s*=\s*["']next["']/i.test(attrs));
+      const href=nextLink?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+      nextUrl=href?decodeXml(href):null;
     }
+    if (nextUrl && pagesFetched >= MAX_PAGES) throw new Error("Pagination safety limit reached ("+MAX_PAGES+" pages); run incomplete");
     await env.DB.prepare("UPDATE sync_runs SET completed_at=?,status='completed',records_seen=?,records_created=?,records_updated=? WHERE id=?").bind(new Date().toISOString(),seen,created,updated,runId).run();
-    return {status:"completed",runId,recordsSeen:seen,recordsCreated:created,recordsUpdated:updated};
+    return {status:"completed",runId,recordsSeen:seen,recordsCreated:created,recordsUpdated:updated,pagesFetched};
   } catch(e) {
     await env.DB.prepare("UPDATE sync_runs SET completed_at=?,status='failed',records_seen=?,records_created=?,records_updated=?,error_message=? WHERE id=?").bind(new Date().toISOString(),seen,created,updated,String(e?.message||e),runId).run();
     throw e;
