@@ -6,21 +6,23 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 
 ## Current status
 
-**Core infrastructure deployed. Ingestion is operationally configured. IPTC NewsML-G2 conformance and production hardening remain in progress.**
+**Core service deployed. Historical archive backfill is implemented but not yet operationally verified. IPTC NewsML-G2 conformance and production hardening remain in progress.**
 
 - GitHub repository and project documentation established.
 - Cloudflare Worker deployed as `indrastra-newsml`.
-- Custom domain configured: `newsml.indrastra.com`.
+- Custom domain configured: [newsml.indrastra.com](https://newsml.indrastra.com/).
 - Cloudflare D1 database provisioned and bound to the Worker.
 - Existing D1 schema preserved; no destructive migration applied.
 - Public read-only API routes implemented.
 - Worker-served landing page implemented.
-- Blogger Atom ingestion code implemented and scheduled every six hours (UTC).
-- Initial import recorded as **59 articles**, with **59 article-version records** and **59 source-identifier records**.
-- Article deduplication, version tracking, and sync-run audit logging implemented.
-- XML endpoint is currently a prototype and has **not** passed official IPTC NewsML-G2 schema validation.
+- Blogger Atom ingestion and resumable pagination importer implemented.
+- Scheduled trigger is currently configured every 30 minutes (UTC) while historical ingestion is being verified.
+- Latest operational check: 61 article records; no initialized historical backfill cursor and no successful historical page batch recorded.
+- Blogger's feed metadata reports 5,216 entries. This is a source-reported count, not a verified count of unique eligible articles or successfully imported records.
+- Article deduplication, version tracking and sync-run audit logging are implemented.
+- NewsML-G2 XML endpoint is a prototype and has **not** passed official IPTC schema validation.
 
-External endpoint checks from the current assistant environment could not retrieve the public hostname, so live availability is not re-certified in this README update. The infrastructure and ingestion status above reflect project deployment and operational records; a fresh external verification is still recommended.
+The importer must be proven through D1 audit records before historical ingestion can be described as progressing or complete. The current 30-minute schedule is a temporary operational setting; restore the normal six-hour schedule after the backfill is complete and reconciled.
 
 ## Objectives
 
@@ -36,8 +38,10 @@ External endpoint checks from the current assistant environment could not retrie
 
 - **Runtime:** Cloudflare Workers
 - **Database:** Cloudflare D1
-- **Source ingestion:** Blogger Atom feed
+- **Source ingestion:** IndraStra.com Blogger Atom feed
 - **Structured content standard:** IPTC NewsML-G2
+- **Target NewsML-G2 release:** 2.36
+- **Target IPTC catalog:** Catalog 42
 - **Public hostname:** `newsml.indrastra.com`
 
 ## Public API
@@ -57,14 +61,17 @@ Source feed:
 
 `https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=100`
 
-- Scheduled frequency: every six hours.
-- Initial import: 59 records.
+- The Blogger feed's first response returned 59 entries and exposed a pagination link.
+- Blogger feed metadata reported 5,216 total entries. This count is not yet reconciled against unique, eligible article records.
+- The importer follows Blogger pagination and stores a resumable cursor in the `ingestion_state` table.
+- Historical backfill is intended to process up to two pages per scheduled run; incremental ingestion is intended to process one page per run after backfill completion.
+- Current schedule: every 30 minutes (UTC) during backfill verification.
+- Latest verified operational snapshot: 61 article records, no initialized `indrastra-blogger` cursor and no successful historical page batch.
 - Deduplication: canonical URL or Blogger source ID.
-- Version records: initial version stored for imported records.
-- Audit trail: `sync_runs` table.
-- Public API is read-only; ingestion is performed by the scheduled Worker handler.
+- Version history and synchronization audit: `article_versions` and `sync_runs`.
+- Public API is read-only; ingestion is performed by the scheduled Worker handler. No public write endpoint is exposed.
 
-Historical feed pagination/backfill, update/correction test coverage, retry resilience and failure alerts remain planned work.
+Do not treat the backfill as active or complete until a scheduled run is recorded as completed, D1 shows the cursor advancing, and new records are reconciled.
 
 ## Independence and identity
 
@@ -79,15 +86,16 @@ Published content is intended to be publicly readable without registration or AP
 ## Project website
 
 - Website: https://newsml.indrastra.com/
-- Source: [site/index.html](site/index.html)
+- Landing page source: [site/index.html](site/index.html)
+- Worker-served landing page: `src/index.js`
 
 ## Repository layout
 
 ```
 src/                 Worker application
 migrations/d1/       D1 schema baseline and incremental migrations
-standards/           IPTC schemas, catalogs and mappings (planned)
-tests/               Automated tests (planned/in progress)
+standards/           IPTC schemas, catalogs and mappings
+tests/               Automated tests
 docs/                Architecture, roadmap, API and operations
 site/                Public landing page source
 wrangler.toml        Wrangler configuration
