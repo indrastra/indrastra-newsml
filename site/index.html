@@ -77,16 +77,16 @@ footer{background:#0d67d7;color:#bfcee1;padding:29px 0;font-size:12px}.foot{disp
 <tr><td>External identifiers</td><td>Cross-system mapping</td><td>Optional ARK, DOI or other identifiers; no dependency or assignment required for v1.</td></tr>
 </tbody></table></div>
 </div></section>
-<section class="section" id="interfaces"><div class="wrap">
-<div class="kicker">05 / Service interfaces</div><h2>Public endpoints</h2><p class="lead">The following routes are part of the initial service design. Current demonstration routes return fixture data; production article records and complete feed behaviour are still being implemented.</p>
-<div class="tablewrap"><table><thead><tr><th>Endpoint</th><th>Purpose</th><th>Current status</th></tr></thead><tbody>
-<tr><td><code>GET /</code></td><td>Project and service landing page</td><td><span class="pill dev">Landing page</span></td></tr>
-<tr><td><code>GET /health</code></td><td>Service health check</td><td><span class="pill live">Prototype live</span></td></tr>
-<tr><td><code>GET /article/{id}.xml</code></td><td>NewsML-G2 article representation</td><td><span class="pill dev">Demo fixture</span></td></tr>
-<tr><td><code>GET /api/v1/articles/{id}</code></td><td>Article metadata in JSON</td><td><span class="pill dev">Demo fixture</span></td></tr>
-<tr><td><code>GET /feed</code></td><td>Article discovery feed</td><td><span class="pill dev">Demo fixture</span></td></tr>
-<tr><td><code>GET /docs</code></td><td>API and integration documentation</td><td><span class="pill">Planned</span></td></tr>
-</tbody></table></div>
+<section class="section alt" id="interfaces"><div class="wrap">
+<div class="kicker">05 / Service interfaces</div><h2>Live service interfaces</h2><p class="lead">Access the deployed read-only service endpoints directly. These links provide service health, API discovery, article records and NewsML-G2 XML access.</p>
+<div class="grid">
+<div class="card"><span class="num">01</span><h3>Health check</h3><p>Verify the service endpoint.</p><p style="margin-top:14px"><a class="btn primary" href="/health" target="_blank" rel="noopener">Open health check</a></p></div>
+<div class="card"><span class="num">02</span><h3>API discovery</h3><p>Explore the API descriptor and available routes.</p><p style="margin-top:14px"><a class="btn primary" href="/api/v1" target="_blank" rel="noopener">Open API discovery</a></p></div>
+<div class="card"><span class="num">03</span><h3>Ingested articles</h3><p>Browse ingested article records as JSON.</p><p style="margin-top:14px"><a class="btn primary" href="/api/v1/articles?limit=100" target="_blank" rel="noopener">View article list</a></p></div>
+<div class="card"><span class="num">04</span><h3>Article detail</h3><p>Retrieve a single article using its numeric ID.</p><p style="margin-top:14px"><code>/api/v1/articles/{id}</code></p></div>
+<div class="card"><span class="num">05</span><h3>NewsML-G2 XML</h3><p>Access an article's XML representation.</p><p style="margin-top:14px"><code>/article/{id}.xml</code></p></div>
+<div class="card"><span class="num">06</span><h3>Source repository</h3><p>Review source code and project documentation.</p><p style="margin-top:14px"><a class="btn primary" href="https://github.com/indrastra/indrastra-newsml" target="_blank" rel="noopener">Open GitHub</a></p></div>
+</div><div class="callout" style="margin-top:20px"><strong>Quick access:</strong> <a href="/health" target="_blank" rel="noopener">Health</a> · <a href="/api/v1" target="_blank" rel="noopener">API</a> · <a href="/api/v1/articles?limit=100" target="_blank" rel="noopener">Articles</a>.</div>
 </div></section>
 <section class="section alt" id="governance"><div class="wrap">
 <div class="kicker">06 / Access, privacy and governance</div><h2>Open discovery; controlled administration</h2>
