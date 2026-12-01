@@ -9,3 +9,6 @@ database_id = "69061d18-6a2c-485a-80d7-056c50e3d55c"
 
 [vars]
 APP_ENV = "prototype"
+
+[triggers]
+crons = ["0 */6 * * *"]
