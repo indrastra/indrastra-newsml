@@ -48,11 +48,11 @@ async function ingest(env) {
 
   // Close abandoned runs so they remain visible as failures, not permanently "running".
   await env.DB.prepare(
-    "UPDATE sync_runs SET status='failed', completed_at=?, error_message=COALESCE(error_message,'Recovered stale run after worker interruption') WHERE status='running' AND started_at <= datetime('now','-15 minutes')"
+    "UPDATE sync_runs SET status='failed', completed_at=?, error_message=COALESCE(error_message,'Recovered stale run after worker interruption') WHERE status='running' AND julianday(started_at) <= julianday('now','-15 minutes')"
   ).bind(new Date().toISOString()).run();
 
   const active = await env.DB.prepare(
-    "SELECT id FROM sync_runs WHERE status='running' AND started_at > datetime('now','-15 minutes') LIMIT 1"
+    "SELECT id FROM sync_runs WHERE status='running' AND julianday(started_at) > julianday('now','-15 minutes') LIMIT 1"
   ).first();
   if (active) return {status:"skipped",reason:"another ingestion is active",activeRunId:active.id};
 
