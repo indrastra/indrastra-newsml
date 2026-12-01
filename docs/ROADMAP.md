@@ -2,17 +2,20 @@
 
 ## Milestone 0 — Foundation
 - [x] Repository and project documentation
-- [x] Landing page source
-- [x] Cloudflare Worker/D1 direction
-- [ ] Verify live domain and deployment
-- [ ] Confirm D1 database binding and apply schema
+- [x] Landing page source and Worker-served page
+- [x] Cloudflare Worker/D1 infrastructure
+- [x] Custom domain binding enabled for newsml.indrastra.com
+- [x] D1 database inspected and preserved
+- [x] Worker deployment and D1 binding verified through Cloudflare API
+- [ ] External DNS/TLS/public endpoint verification
 
 ## Milestone 1 — Read API
 - [x] Worker route skeleton
 - [x] Public health and discovery endpoints
 - [x] D1-backed article listing and article lookup
 - [x] XML route prototype
-- [ ] Deploy and test against live Worker
+- [x] Worker deployed
+- [ ] External live endpoint testing
 - [ ] Add automated tests
 
 ## Milestone 2 — NewsML-G2 conformance
@@ -33,5 +36,6 @@
 - [ ] Protected ingestion endpoint
 - [ ] Admin authentication/authorization
 - [ ] Rate limiting and abuse protection
+- [x] Cloudflare Worker observability enabled
 - [ ] Monitoring, logs and error alerting
 - [ ] Backups and recovery runbook
