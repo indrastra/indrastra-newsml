@@ -11,4 +11,4 @@ database_id = "69061d18-6a2c-485a-80d7-056c50e3d55c"
 APP_ENV = "prototype"
 
 [triggers]
-crons = ["*/30 * * * *"]
+crons = ["*/5 * * * *"]
