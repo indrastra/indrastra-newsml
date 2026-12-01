@@ -1,17 +1,20 @@
-# IndraStra NewsML API (prototype)
+# IndraStra NewsML API
 
 Base URL: `https://newsml.indrastra.com`
 
-## Read endpoints
+## Public read endpoints
 
-- `GET /health` — service health and DB binding visibility
-- `GET /api/v1` — endpoint discovery
-- `GET /api/v1/articles?limit=20` — published article listing (limit 1–100)
-- `GET /api/v1/articles/{public_id}` — published article record
-- `GET /article/{public_id}.xml` — XML prototype response
+- `GET /` — project landing page
+- `GET /health` — service health and database binding status
+- `GET /api/v1` — API endpoint discovery
+- `GET /api/v1/articles?limit=20` — list published articles (limit 1–100)
+- `GET /api/v1/articles/{id}` — published article record by numeric database ID
+- `GET /article/{id}.xml` — NewsML-G2 XML prototype output
 
-## Status and limitations
+## Prototype limitations
 
-These endpoints are read-only. The XML response is a mapping prototype, not yet validated against official IPTC NewsML-G2 schemas. Database endpoints require a correctly bound D1 database and migration.
+- The API is read-only; no public ingestion or administration endpoint is exposed.
+- XML generation is a prototype mapping and is not yet validated against the official IPTC NewsML-G2 schemas.
+- No articles have been ingested into the database yet.
+- The initial ingestion source is planned to be IndraStra.com Blogger Atom.
 
-No ingestion or administrative write endpoint is exposed publicly at this stage.
