@@ -17,7 +17,7 @@ The Worker is deployed via the Cloudflare API. The repository's `wrangler.toml` 
 - `/api/v1` — endpoint discovery
 - `/api/v1/articles` — published articles
 - `/api/v1/articles/{id}` — article detail
-- `/article/{id}.xml` — legacy NewsML-G2 2.33 implementation until PR #3 is merged and deployed
+- `/article/{id}.xml` — deployed NewsML-G2 2.36 Power NewsItem XML
 
 ## Scheduled ingestion
 
@@ -49,16 +49,20 @@ Cloudflare configuration:
 - Persistent invocation logs are enabled.
 - Trace persistence is enabled, while trace collection is disabled.
 
-## NewsML-G2 2.36 remediation
+## NewsML-G2 2.36 production deployment
 
-PR #3 adds:
-- NewsML-G2 2.36 Power XML generation.
-- Official IPTC 2.36 Power XSD, its `xml.xsd` dependency and Catalog 42.
-- Node unit tests, generated XML fixture and GitHub Actions schema/catalog validation.
+PR #3 is merged. Worker version `752a69a8-f0df-4309-b1f1-82f757d10b09` was deployed on 2 December 2026; deployment ID `112c0151-64e8-4de6-8353-672f1adf7f54`.
 
-GitHub Actions CI passed on 2 December 2026: all ten Node unit tests and the generated NewsItem XSD/Catalog checks succeeded. PR #3 remains open for final review/merge. These changes are not deployed yet. Production remains on the previous 2.33 XML implementation until deployment.
+- The production XML endpoint now emits NewsML-G2 2.36 Power NewsItems.
+- The official IPTC 2.36 Power XSD, `xml.xsd` dependency and Catalog 42 are pinned in the repository.
+- GitHub Actions run #47 passed all ten Node tests and local schema/catalog validation.
+- GitHub Actions run #49 passed live production health and NewsItem validation against the same pinned XSD and Catalog 42.
+- Post-deployment checks confirmed `/health`, `/api/v1`, `/api/v1/articles/1` and `/article/1.xml` returned HTTP 200.
+- The D1 binding, compatibility date, observability configuration and five-minute cron were preserved.
 
 See the [recovery and backup runbook](RECOVERY-RUNBOOK.md) for failure triage, cursor recovery, backup/export and restore procedures.
+
+A one-off D1 export was completed immediately before deployment. This is a deployment snapshot, not a configured long-term backup-retention policy. See the [recovery and backup runbook](RECOVERY-RUNBOOK.md).
 
 ## Deployment cautions
 
