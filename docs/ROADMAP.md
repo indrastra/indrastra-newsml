@@ -36,8 +36,8 @@
 - [x] Article version records
 - [x] Resumable pagination importer implemented
 - [x] Cursor persistence through the `ingestion_state` table
-- [ ] Verify first successful historical backfill batch
-- [ ] Verify cursor advances across multiple scheduled runs
+- [x] Verify successful historical backfill batches (runs #236–#243; 100 entries each)
+- [x] Verify cursor advances across multiple scheduled runs (latest cursor: start-index=3301)
 - [ ] Complete and reconcile historical archive backfill
 - [ ] Verify incremental ingestion after backfill completion
 - [ ] Robust update/correction handling tests
@@ -45,7 +45,7 @@
 - [ ] Add ingestion failure alerts
 - [ ] Enrich and preserve Blogger labels/categories
 
-**Operational note:** The latest checked D1 state contained 61 article records, no initialized `indrastra-blogger` cursor and no successful historical page batch. The Blogger feed metadata reports 5,216 entries, but this is not a verified unique-article count. The scheduled trigger is temporarily configured every 30 minutes during verification.
+**Operational note (2 December 2026, 10:41 UTC):** Eight consecutive scheduled runs (#236–#243) completed successfully, each processing 100 feed entries. The cursor advanced to `start-index=3301`. D1 contains 4,971 articles, 4,971 identifiers and 4,989 versions. The scheduled trigger is every five minutes (UTC), with one feed page per invocation following CPU-limit mitigation. The Blogger feed metadata has reported 5,216 entries; this is not a verified unique-article count. Full archive backfill and reconciliation remain pending.
 
 ## Milestone 4 — Operations and security
 - [x] Protected-by-design ingestion (scheduled internal handler; no public write route)
@@ -62,6 +62,6 @@
 - [ ] XML schema validation
 - [ ] API contract and error handling checks
 - [ ] Feed backfill verified and reconciled
-- [ ] Scheduled ingestion verified with successful real runs
+- [x] Scheduled ingestion verified with successful real runs and advancing cursor
 - [ ] Monitoring and recovery procedures documented
 - [ ] Final production readiness review
