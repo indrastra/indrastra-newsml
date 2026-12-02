@@ -17,17 +17,19 @@
 - [x] XML route prototype
 - [x] Worker deployed
 - [x] Public endpoint testing
-- [ ] Automated tests
+- [x] Node unit test harness and GitHub Actions workflow added on remediation branch
+- [ ] CI green on the remediation branch
 
 ## Milestone 2 — NewsML-G2 conformance
-- [x] Target release decision: NewsML-G2 2.36
-- [ ] Pin official IPTC 2.36 Power schema bundle and dependencies
-- [ ] Pin official IPTC Catalog 42 with checksum
-- [ ] Implement XML generation against pinned schema
-- [ ] Add schema-validation tests and golden XML fixtures
-- [ ] Add controlled NewsCodes mapping
-- [ ] Verify metadata/content mapping and date/time formats
-- [ ] Verify the AI provenance fields available in 2.36 and define editorial policy for their use
+- [x] Target release decision: NewsML-G2 2.36 Power
+- [x] Official IPTC 2.36 Power XSD and XML dependency vendored
+- [x] Official IPTC Catalog 42 vendored
+- [x] Implement NewsItem generator using News Architecture namespace
+- [x] Add generated XML fixture and schema/catalog validation script
+- [ ] Pass XSD and Catalog 42 validation in CI
+- [ ] Review and merge the remediation branch
+- [ ] Deploy the 2.36 generator and verify the public XML endpoint
+- [ ] Verify all generated records and metadata mappings in production
 
 ## Milestone 3 — Ingestion
 - [x] Blogger Atom feed parser
@@ -38,16 +40,18 @@
 - [x] Article version records
 - [x] Resumable pagination importer implemented
 - [x] Cursor persistence through the `ingestion_state` table
-- [ ] Resolve live cursor discrepancy/regression (current live cursor start-index=3001; previous recorded cursor start-index=3301)
-- [ ] Verify monotonic cursor advancement and Blogger next-link semantics
+- [x] Verify live Blogger next-link at cursor 3001 (next page 3101)
+- [x] Verify all 100 source IDs on page 3001 already existed in D1
+- [x] Verify run #294 completed and advanced cursor to 3101
+- [x] Add forward-only cursor validation and compare-and-swap cursor writes on remediation branch
 - [ ] Complete and reconcile historical archive backfill
 - [ ] Verify incremental ingestion after backfill completion
-- [ ] Robust update/correction handling tests
-- [ ] Retry and failure-resilience improvements
+- [ ] Robust update/correction handling tests against staging D1
+- [ ] Retry and failure-resilience integration tests
 - [ ] Add ingestion failure and no-progress alerts
 - [ ] Enrich and preserve Blogger labels/categories
 
-**Live audit (2 December 2026, 14:51 UTC):** D1 contains 4,971 articles, 4,971 identifiers and 4,992 versions. There are 293 sync runs. Latest inspected run #293 completed successfully, saw 100 entries, and created/updated zero articles. The current ingestion cursor is start-index=3001 and backfill_complete=0. An earlier project snapshot recorded start-index=3301. This is a material discrepancy; do not claim backfill progress until the source pagination chain and cursor movement have been verified.
+**Live snapshot (2 December 2026):** D1 contains 4,971 articles, 4,971 identifiers and 4,992 versions. There are 294 sync runs. The live cursor is start-index=3101 and backfill_complete=0. Run #294 processed the preceding page at start-index=3001, saw 100 entries, created/updated zero because all 100 source IDs were already present, and advanced the cursor to 3101. An earlier snapshot recorded 3301 but could not be corroborated; it is treated as stale/unverified. The backfill remains active.
 
 ## Milestone 4 — Operations and security
 - [x] Protected-by-design ingestion (scheduled internal handler; no public write route)
@@ -60,15 +64,17 @@
 - [ ] Restore normal six-hour schedule after historical backfill is complete and reconciled
 
 ## Milestone 5 — Launch readiness
-- [ ] Automated parser/API/ingestion tests
-- [ ] XML schema validation against pinned IPTC 2.36 Power XSD
+- [x] Automated Node unit tests added
+- [x] XML schema/catalog validation pipeline added
+- [ ] CI green and reviewed
+- [ ] XML schema validation passes against pinned IPTC 2.36 Power XSD
 - [ ] API contract and error handling checks
 - [ ] Feed backfill verified and reconciled
-- [x] Scheduled ingestion has recorded successful runs
-- [ ] Scheduled ingestion proven to advance monotonically through the archive
+- [x] Scheduled ingestion has recorded successful real runs and a verified cursor advance from 3001 to 3101
+- [ ] Scheduled ingestion proven to advance through the full archive
 - [ ] Monitoring and recovery procedures documented
 - [ ] Final production readiness review
 
 ## Release gate
 
-IndraStra NewsML must not be marked production-ready until all Milestone 2 and Milestone 5 checks are complete, the historical backfill is reconciled, and the live public XML output passes the pinned official IPTC 2.36 Power schema.
+Do not mark production-ready until the backfill is complete and reconciled, the 2.36 generator passes the pinned official Power XSD and Catalog 42 checks, CI is green, the public routes are externally verified after deployment, and operations/recovery controls are documented.
