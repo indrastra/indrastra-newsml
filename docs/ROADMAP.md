@@ -61,7 +61,8 @@
 - [x] Cloudflare Worker observability enabled
 - [x] Persistent invocation logs enabled
 - [ ] Monitoring, logs and error/no-progress alert delivery
-- [ ] Backups and recovery runbook
+- [x] Recovery and backup procedures documented in `docs/RECOVERY-RUNBOOK.md`
+- [ ] Configure and verify an actual D1 backup/export retention schedule
 - [ ] Production launch checklist and fresh external verification
 - [ ] Restore normal six-hour schedule after historical backfill is complete and reconciled
 
