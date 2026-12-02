@@ -9,7 +9,7 @@ Base URL: `https://newsml.indrastra.com`
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles (limit 1–100)
 - `GET /api/v1/articles/{id}` — published article record by numeric ID
-- `GET /article/{id}.xml` — currently deployed NewsML-G2 2.33 prototype; the 2.36 upgrade is under review
+- `GET /article/{id}.xml` — currently deployed NewsML-G2 2.33 XML implementation; the 2.36 upgrade is validated in CI and awaiting merge/deployment
 
 ## Content ingestion
 
@@ -32,7 +32,7 @@ Base URL: `https://newsml.indrastra.com`
 | Article versions | 4,992 |
 | Sync runs | 294 |
 
-Integrity checks returned zero duplicate Blogger source IDs, zero Blogger articles missing identifiers and zero articles missing version records.
+Integrity checks returned zero duplicate Blogger source IDs, zero Blogger articles missing identifiers, zero articles missing version records, zero articles missing publication/update timestamps and zero articles missing body text.
 
 Current ingestion state:
 - Source: `indrastra-blogger`
@@ -43,16 +43,15 @@ Run #294 processed the page at start-index 3001, saw 100 entries, created 0 and 
 
 ## NewsML-G2 version target
 
-The target is IPTC NewsML-G2 2.36 Power with IPTC Catalog 42. The production XML route remains on the legacy 2.33 implementation until the remediation branch passes CI, is reviewed and is deployed.
+The target is IPTC NewsML-G2 2.36 Power with IPTC Catalog 42. PR #3 contains the new 2.36 NewsItem generator and pinned official schema/catalog resources.
 
-The branch `fix/backfill-newsml-236` contains the 2.36 NewsItem generator, pinned official Power XSD and XML dependency, Catalog 42, generated fixture and schema/catalog validation. See [standards resources](../standards/README.md).
+**CI passed on 2 December 2026:** all eight Node tests passed, and the generated XML passed the official 2.36 Power XSD and Catalog 42 alias validation. The production XML route remains on the legacy 2.33 implementation until PR #3 is merged and deployed.
 
 ## Known limitations
 
 - Historical archive backfill is incomplete.
-- Incremental ingestion after backfill completion has not yet been verified.
+- Incremental ingestion after backfill completion has not yet been verified in production.
 - Production XML endpoint has not yet been upgraded to the 2.36 generator.
-- CI and schema validation must pass before deployment.
 - Monitoring alerts, backup/restore runbook and final production readiness review remain outstanding.
 
 See [live operations audit](OPERATIONS-AUDIT-2026-12-02.md) and [roadmap](ROADMAP.md).
