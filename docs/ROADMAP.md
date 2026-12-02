@@ -45,6 +45,8 @@
 - [x] Verify run #294 completed and advanced cursor to 3101
 - [x] Add forward-only cursor validation, exact page progression and compare-and-swap cursor writes
 - [x] Correct incremental mode so a completed backfill remains complete
+- [x] Reduce Blogger page size to 25 entries after verifying 100-entry pages can exceed 1.8 MB
+- [x] Mark ingestion health degraded when a run remains active beyond ten minutes
 - [ ] Complete and reconcile historical archive backfill
 - [ ] Verify incremental ingestion after backfill completion
 - [ ] Robust update/correction handling tests against staging D1
