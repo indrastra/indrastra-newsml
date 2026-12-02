@@ -61,6 +61,7 @@ PR #3 (`fix/backfill-newsml-236`) contains:
 - Pinned official IPTC 2.36 Power XSD, its `xml.xsd` dependency and Catalog 42.
 - XML 1.0 control-character filtering, escaping, version metadata and publisher mapping.
 - Node unit tests, generated XML fixture, XSD/catalog validation and GitHub Actions CI.
+- A safe public `/health` payload with backfill mode, cursor and last-run summary; latest failed run maps to HTTP 503 without exposing internal error text.
 
 **CI passed on 2 December 2026 (run #31):** all eight Node unit tests passed; generated XML passed the official IPTC 2.36 Power XSD and Catalog 42 alias checks. PR #3 remains open for final review/merge. These changes are not deployed to production yet. The public XML endpoint still runs the legacy 2.33 implementation.
 
