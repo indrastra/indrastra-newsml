@@ -143,3 +143,20 @@ Only restore the six-hour schedule (`0 */6 * * *`) after:
 - Duplicate and missing identifier checks pass.
 - Article version integrity checks pass.
 - Incremental ingestion has been verified.
+
+### Automated R2 backup operation
+
+- Private bucket: `indrastra-newsml-backups`.
+- Prefix: `d1/`.
+- Scheduled event: `0 2 * * *` UTC (07:30 IST).
+- Retention: 30 days through the bucket lifecycle rule.
+- Storage warning: 6 GiB; new-upload hard stop: 8 GiB projected bucket usage.
+- Required Worker secret: `D1_EXPORT_TOKEN`; required R2 binding: `BACKUPS`.
+
+The Worker coordinates with ingestion using a short-lived R2 lock. It waits for a running `sync_runs` entry to finish before starting the D1 export. Ingestion checks the lock both before and immediately after creating a run record. The D1 export API must be polled continuously; the database may be unavailable while the export runs. Do not manually remove an unexpired lock while an export is active.
+
+After each run, inspect Worker logs for `NewsML daily D1 backup completed`. Confirm the SQL object and adjacent `.manifest.json` exist under `d1/`, and that the manifest's byte count matches the R2 object's size. The implementation's current integrity check is size verification, not cryptographic SHA-256 validation.
+
+If the backup fails, do not change the ingestion cursor or delete previous backups. Inspect the export API error and Worker logs. A new run is attempted at the next daily schedule. If storage reaches 8 GiB, the Worker intentionally stops creating new backups; investigate storage usage and retention before changing the ceiling. Do not delete the newest successful backup merely to make room.
+
+Email alert delivery is not active. Until an email sending channel and recipient verification are completed, rely on Worker logs and operational checks for backup failures and threshold warnings.
