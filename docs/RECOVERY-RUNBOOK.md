@@ -47,7 +47,7 @@ FROM (
 );
 ```
 
-A run with 100 entries seen and zero created/updated is not automatically a failure. The source page may already be represented in D1. Verify that the next-page URL advances and that its source IDs are not missing before diagnosing no progress.
+A run with entries seen and zero created/updated is not automatically a failure. The source page may already be represented in D1. Verify that the next-page URL advances and that its source IDs are not missing before diagnosing no progress.
 
 ## Failed or interrupted ingestion
 
@@ -59,7 +59,7 @@ A run with 100 entries seen and zero created/updated is not automatically a fail
 6. Correct the importer code or upstream feed issue; do not bypass the cursor checks.
 7. Allow the next scheduled invocation to retry from the last committed cursor.
 
-The importer marks abandoned runs older than 15 minutes as failed on a later invocation. The cursor is committed only after a page has been processed. The deployed implementation uses compare-and-swap updates so stale/concurrent invocations cannot overwrite a newer cursor.
+The health endpoint reports a running run as degraded after ten minutes. The importer marks abandoned runs older than 15 minutes as failed on a later invocation. The cursor is committed only after a page has been processed. The deployed implementation uses compare-and-swap updates so stale/concurrent invocations cannot overwrite a newer cursor.
 
 If a page contains malformed or unsupported entries, the run fails and the cursor is left unchanged. Correct the parser or handle the exceptional entry explicitly before retrying.
 

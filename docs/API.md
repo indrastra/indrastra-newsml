@@ -5,7 +5,7 @@ Base URL: `https://newsml.indrastra.com`
 ## Public read endpoints
 
 - `GET /` — project landing page
-- `GET /health` — service/database health, backfill mode, next cursor and latest synchronization summary; returns HTTP 503 when the database is unavailable or the latest run failed
+- `GET /health` — service/database health, backfill mode, next cursor and latest synchronization summary; returns HTTP 503 when the database is unavailable, the latest run failed or a running run is older than ten minutes
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles (limit 1–100)
 - `GET /api/v1/articles/{id}` — published article record by numeric ID
@@ -16,7 +16,7 @@ Base URL: `https://newsml.indrastra.com`
 - Source: IndraStra.com Blogger Atom feed
 - Feed: `https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=100`
 - Scheduled frequency: every five minutes (UTC) during historical backfill
-- Backfill importer: resumable pagination, one feed page per scheduled run
+- Backfill importer: resumable pagination, one feed page of up to 25 entries per scheduled run
 - Cursor table: `ingestion_state`
 - Deduplication: canonical URL or Blogger source ID
 - Article versions: stored in `article_versions`

@@ -3,7 +3,8 @@
  * Public read-only API and scheduled Blogger Atom ingestion.
  * Ingestion is scheduled; no public write endpoint exists.
  */
-const FEED_URL = "https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=100";
+const PAGE_SIZE = 25;
+const FEED_URL = "https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=25";
 const SOURCE = "indrastra-blogger";
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data, null, 2), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
@@ -95,10 +96,15 @@ export function assertForwardCursor(currentUrl, nextUrl, expectedIncrement = nul
   return true;
 }
 
-export function buildHealthPayload(state, run) {
+export function buildHealthPayload(state, run, now = Date.now()) {
   const backfillComplete = Number(state?.backfill_complete || 0) === 1;
+  const startedAt = run?.started_at ? Date.parse(run.started_at) : NaN;
+  const ageSeconds = run?.status === "running" && Number.isFinite(startedAt)
+    ? Math.max(0, Math.floor((now - startedAt) / 1000))
+    : null;
+  const stale = run?.status === "running" && ageSeconds !== null && ageSeconds > 10 * 60;
   return {
-    status: run?.status === "failed" ? "degraded" : "ok",
+    status: run?.status === "failed" || stale ? "degraded" : "ok",
     service: "IndraStra NewsML",
     version: "0.2.0",
     database: "connected",
@@ -113,7 +119,9 @@ export function buildHealthPayload(state, run) {
         completedAt: run.completed_at,
         recordsSeen: Number(run.records_seen || 0),
         recordsCreated: Number(run.records_created || 0),
-        recordsUpdated: Number(run.records_updated || 0)
+        recordsUpdated: Number(run.records_updated || 0),
+        ageSeconds,
+        stale: Boolean(stale)
       } : null
     }
   };
@@ -181,6 +189,7 @@ async function ingest(env) {
 
     while (nextUrl && pagesFetched < pageLimit) {
       const pageUrl = new URL(nextUrl, FEED_URL);
+      pageUrl.searchParams.set("max-results", String(PAGE_SIZE));
       if (pageUrl.protocol !== "https:" ||
           !["www.indrastra.com","indrastra.com","www.blogger.com"].includes(pageUrl.hostname) ||
           !pageUrl.pathname.startsWith("/feeds/")) {

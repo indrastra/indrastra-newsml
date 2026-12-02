@@ -22,7 +22,7 @@ The Worker is deployed via the Cloudflare API. The repository's `wrangler.toml` 
 ## Scheduled ingestion
 
 - Current cron: `*/5 * * * *` (every five minutes, UTC) while historical backfill is in progress.
-- The importer processes one feed page per scheduled run and persists its continuation URL in `ingestion_state`.
+- The importer processes one feed page of up to 25 entries per scheduled run and persists its continuation URL in `ingestion_state`.
 - After backfill completion, the importer checks only the newest feed page and retains `backfill_complete=1`; this behavior is covered by the remediation code.
 - Restore the normal six-hour cron (`0 */6 * * *`) only after the historical archive is complete and reconciled.
 - Do not report backfill completion without successful `sync_runs` records, monotonic cursor advancement and source-record reconciliation.
