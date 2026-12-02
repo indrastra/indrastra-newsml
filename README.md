@@ -13,20 +13,20 @@ The production Worker, custom domain, D1 database and public read-only API are d
 Live D1 audit on 2 December 2026:
 
 - 4,971 articles, 4,971 article identifiers and 4,992 article versions.
-- 298 synchronization-run records (latest run #298 completed successfully at 15:30:51 UTC after automatic recovery of stale run #297).
+- 299 synchronization-run records (latest run #299 completed successfully at 15:36:01 UTC; run #298 verified stale-run recovery).
 - No duplicate Blogger source IDs.
 - No Blogger articles missing their identifier.
 - No articles missing a version record.
-- The current continuation URL is `start-index=3326`, with `backfill_complete=0`.
+- The current continuation URL is `start-index=3351`, with `backfill_complete=0`.
 - The live Blogger Atom feed reports `openSearch:totalResults=5218`; compared with 4,971 stored distinct Blogger source IDs, this leaves a provisional 247-entry difference to reconcile at the terminal page. The feed total is not assumed to equal eligible public articles.
 - Run #294 processed the page at `start-index=3001`: 100 entries seen, 0 created and 0 updated. All 100 source IDs were already present in D1. The run completed successfully and advanced the cursor to 3101.
 - The earlier documentation snapshot showing `start-index=3301` could not be corroborated against the live sync history and is treated as an unverified stale snapshot, not proof of a live cursor regression.
 
-The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor, latest run age and stale-run status. It returns HTTP 503 for a failed run or a run still marked active after ten minutes. The importer now requests 25 Blogger entries per page to limit response size and execution time. The health endpoint reports degraded status for failed runs or runs older than ten minutes. Automatic recovery was verified at 15:30:39 UTC: run #297 was marked failed as abandoned, run #298 fetched 25 entries and completed in 12 seconds, and the cursor advanced from 3301 to 3326. Article, identifier and version counts were unchanged, as all 25 source IDs were already represented. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
+The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor, latest run age and stale-run status. It returns HTTP 503 for a failed run or a run still marked active after ten minutes. The importer now requests 25 Blogger entries per page to limit response size and execution time. The health endpoint reports degraded status for failed runs or runs older than ten minutes. Automatic recovery was verified at 15:30:39 UTC: run #297 was marked failed as abandoned and run #298 retried 25 entries. The next scheduled run #299 fetched 25 more entries and advanced the cursor from 3326 to 3351. Both runs completed with zero creates or updates because all source IDs were already represented. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
 
 ### NewsML-G2 2.36 upgrade
 
-The production Worker now serves NewsML-G2 2.36 Power. PR #3 has been merged, and the Worker was deployed on 2 December 2026 (version `e3a02d79-2453-4bb8-b805-5f226ef476ce` (deployment `dab77657-028c-4e1d-b9f0-4173a65cdaf1`)). GitHub Actions run #57 passed all eleven Node unit tests, local XSD/Catalog validation and live production validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The production XML endpoint returns HTTP 200 with `application/vnd.iptc.g2.newsitem+xml` and `standardversion="2.36"`.
+The production Worker now serves NewsML-G2 2.36 Power. PR #3 has been merged, and the Worker was deployed on 2 December 2026 (version `8595d320-abe6-4e5d-9fa1-da49e94ba539` (deployment `ccf742fb-ea73-4c0e-8975-cc9595e1cdd6`)). GitHub Actions run #57 passed all eleven Node unit tests, local XSD/Catalog validation and live production validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The production XML endpoint returns HTTP 200 with `application/vnd.iptc.g2.newsitem+xml` and `standardversion="2.36"`.
 
 ## Objectives
 
