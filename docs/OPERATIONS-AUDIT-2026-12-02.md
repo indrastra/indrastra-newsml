@@ -169,3 +169,10 @@ Cloudflare persistent Worker telemetry confirms the five-minute Cron is firing n
 - This was a code-content-only update to align the Worker-served landing page with verified operations status. Compatibility date `2026-12-01`, D1 binding `DB` (same database ID), `APP_ENV=prototype`, five-minute cron, observability and persistent invocation logs were verified unchanged.
 - Post-deployment external smoke tests returned HTTP 200 for `/` and `/health`; `/article/1.xml` returned HTTP 200 with `application/vnd.iptc.g2.newsitem+xml`.
 - Health remained `status=ok`, with run #298 completed and cursor `start-index=3326`.
+
+
+## Final landing-page copy correction — 2 December 2026, 15:34 UTC
+
+A post-deployment content review found two stale phrases in the landing page: recovery was still described as under investigation, and the run #47 test count was stated as ten. Both Worker-served and static landing-page sources now state that stale-run recovery was verified at 15:30:39 UTC and that run #47 passed eleven unit tests. The correction is documentation/UI copy only; ingestion logic is unchanged.
+
+Current Worker version: `e3a02d79-2453-4bb8-b805-5f226ef476ce` (version 27); deployment ID: `dab77657-028c-4e1d-b9f0-4173a65cdaf1`.
