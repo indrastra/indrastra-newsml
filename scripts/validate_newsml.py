@@ -24,10 +24,12 @@ catalog = etree.parse(str(CATALOG))
 aliases = {
     node.get("alias")
     for node in catalog.getroot().iter()
-    if etree.QName(node).localname == "scheme" and node.get("alias")
+    if isinstance(node.tag, str) and etree.QName(node).localname == "scheme" and node.get("alias")
 }
 missing = []
 for node in document.getroot().iter():
+    if not isinstance(node.tag, str):
+        continue
     for attribute in ("qcode", "rel", "role", "how", "why", "rendition", "format"):
         value = node.get(attribute)
         if value and ":" in value:
