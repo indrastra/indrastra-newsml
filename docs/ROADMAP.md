@@ -71,7 +71,7 @@
 ## Milestone 5 — Launch readiness
 - [x] Automated Node unit tests
 - [x] XML schema/catalog validation pipeline
-- [x] CI green (all ten Node unit tests and NewsML-G2 2.36 XSD/Catalog validation passed)
+- [x] CI green (all eleven Node unit tests and NewsML-G2 2.36 XSD/Catalog validation passed)
 - [ ] API contract and error handling checks
 - [ ] Feed backfill verified and reconciled
 - [x] Scheduled ingestion has recorded successful real runs and a verified cursor advance from 3001 to 3101
