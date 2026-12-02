@@ -52,7 +52,9 @@ export function getStartIndex(value) {
   try {
     const parsed = new URL(value, FEED_URL);
     const raw = parsed.searchParams.get("start-index");
-    return raw === null ? null : Number(raw);
+    if (raw === null) return null;
+    const index = Number(raw);
+    return Number.isSafeInteger(index) && index > 0 ? index : null;
   } catch {
     return null;
   }
@@ -65,7 +67,7 @@ export function extractNextPageURL(feed, pageUrl) {
   return href ? new URL(decodeXml(href), pageUrl).toString() : null;
 }
 
-export function assertForwardCursor(currentUrl, nextUrl) {
+export function assertForwardCursor(currentUrl, nextUrl, expectedIncrement = null) {
   if (!nextUrl) return true;
   const current = new URL(currentUrl, FEED_URL);
   const next = new URL(nextUrl, current);
@@ -84,6 +86,11 @@ export function assertForwardCursor(currentUrl, nextUrl) {
   }
   if (currentIndex !== null && nextIndex === null) {
     throw new Error("Blogger pagination dropped the start-index cursor");
+  }
+  if (currentIndex !== null && nextIndex !== null && Number.isSafeInteger(expectedIncrement) &&
+      nextIndex !== currentIndex + expectedIncrement) {
+    throw new Error("Blogger pagination skipped or repeated entries: expected " +
+      (currentIndex + expectedIncrement) + " but received " + nextIndex);
   }
   return true;
 }
@@ -220,19 +227,29 @@ async function ingest(env) {
         }
       }
 
-      const candidate = extractNextPageURL(feed, pageUrl);
-      if (candidate && visited.has(candidate)) throw new Error("Blogger pagination loop detected");
-      assertForwardCursor(pageUrl.toString(), candidate);
-      nextUrl = candidate;
+      if (backfillComplete) {
+        // Once the archive is complete, incremental runs inspect only the newest
+        // page. Keep the completion flag and null cursor; do not restart backfill.
+        nextUrl = null;
+      } else {
+        const candidate = extractNextPageURL(feed, pageUrl);
+        if (candidate && visited.has(candidate)) throw new Error("Blogger pagination loop detected");
+        const pageEntryCount = (feed.match(/<entry(?:\\s[^>]*)?>/gi) || []).length;
+        if (pageEntryCount !== entries.length) {
+          throw new Error("Blogger page contains malformed or unsupported Atom entries");
+        }
+        assertForwardCursor(pageUrl.toString(), candidate, pageEntryCount);
+        nextUrl = candidate;
 
-      // Compare-and-swap the continuation URL. A stale or concurrent invocation
-      // cannot overwrite a newer cursor or silently move the archive backwards.
-      const complete = !nextUrl;
-      const cursorWrite = await env.DB.prepare(
-        "UPDATE ingestion_state SET next_url=?,backfill_complete=?,updated_at=? WHERE source=? AND next_url IS ?"
-      ).bind(complete ? null : nextUrl, complete ? 1 : 0, new Date().toISOString(), SOURCE, state?.next_url ?? null).run();
-      if (Number(cursorWrite.meta?.changes || 0) !== 1) {
-        throw new Error("Ingestion cursor changed concurrently; refusing to overwrite it");
+        // Compare-and-swap the continuation URL. A stale or concurrent invocation
+        // cannot overwrite a newer cursor or silently move the archive backwards.
+        const complete = !nextUrl;
+        const cursorWrite = await env.DB.prepare(
+          "UPDATE ingestion_state SET next_url=?,backfill_complete=?,updated_at=? WHERE source=? AND next_url IS ?"
+        ).bind(complete ? null : nextUrl, complete ? 1 : 0, new Date().toISOString(), SOURCE, state?.next_url ?? null).run();
+        if (Number(cursorWrite.meta?.changes || 0) !== 1) {
+          throw new Error("Ingestion cursor changed concurrently; refusing to overwrite it");
+        }
       }
     }
 
