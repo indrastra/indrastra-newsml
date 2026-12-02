@@ -33,12 +33,12 @@ D1 inspection:
 - 4,971 articles.
 - 4,971 article identifiers.
 - 4,992 article versions.
-- 297 synchronization runs.
+- 298 synchronization runs.
 - No duplicate Blogger source IDs.
 - No Blogger articles missing identifiers.
 - No articles missing version records.
 - No articles missing publication/update timestamps or body text.
-- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3301`.
+- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3326&max-results=25`.
 
 Run #294 processed the page at start-index 3001, saw 100 entries, created/updated zero because all 100 source IDs were already in D1, and completed successfully. The cursor advanced to 3101. The earlier recorded 3301 value could not be corroborated and is treated as stale/unverified.
 
@@ -51,7 +51,7 @@ Cloudflare configuration:
 
 ## NewsML-G2 2.36 production deployment
 
-PR #3 is merged. Worker version `7ef86542-af47-430a-884d-0999119ea42f` was deployed on 2 December 2026; deployment ID `7d45f1dc-5754-4d85-8223-61914cd270ca`. This is the current release with the 25-entry page limit and stale-run health detection.
+PR #3 is merged. Worker version `2219d503-1c96-456f-8f43-cdc4fb9f6b54` (version number 26) was deployed on 2 December 2026; deployment ID `47840c7f-619f-4dc8-970f-eaddebc4be9f`. This is the current release with the 25-entry page limit, stale-run health detection and refreshed production landing-page status.
 
 - The production XML endpoint now emits NewsML-G2 2.36 Power NewsItems.
 - The official IPTC 2.36 Power XSD, `xml.xsd` dependency and Catalog 42 are pinned in the repository.
@@ -72,3 +72,11 @@ A one-off D1 export was completed immediately before deployment. This is a deplo
 4. Do not manually alter `ingestion_state.next_url`; allow the importer to advance it after successful page processing.
 5. Do not change the active five-minute schedule until backfill completion and reconciliation.
 6. Verify the public hostname, TLS, health, API and XML routes from an external client after deployments.
+
+
+## Backfill recovery and archive baseline — 2 December 2026, 15:33 UTC
+
+- Run #297 was automatically recovered as failed after the 15-minute stale threshold; run #298 successfully processed 25 entries and advanced the cursor to 3326.
+- Public `/health` is HTTP 200/status=ok. The five-minute schedule remains active.
+- Blogger reports `openSearch:totalResults=5218`; D1 has 4,971 distinct Blogger source IDs. The provisional 247-entry difference must be explained through terminal pagination and source reconciliation; see [issue #8](https://github.com/indrastra/indrastra-newsml/issues/8).
+- Do not change to the six-hour cron until backfill completion and reconciliation are verified.
