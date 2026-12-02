@@ -113,3 +113,15 @@ PR #3 (`fix/backfill-newsml-236`) was merged and its implementation deployed to 
 - GitHub Actions run #49 validated the live production NewsItem against the pinned IPTC 2.36 Power XSD and Catalog 42. All checks passed.
 - Latest D1 snapshot: 4,971 articles, 4,971 identifiers, 4,992 versions and 297 sync runs. The cursor is `start-index=3301`, `backfill_complete=0`. Run #297 was still running at the 15:13 UTC check; the last completed run #296 saw 100 entries and created/updated zero records.
 - The five-minute schedule remains active. Historical backfill is still in progress.
+
+
+## Ingestion performance mitigation — 2 December 2026, 15:17 UTC
+
+The live Blogger page at start-index 3301 with `max-results=100` was approximately 1.86 MB and the corresponding scheduled run #297 remained active beyond the normal 45–80 second range. To reduce Worker execution risk, PR #5 was merged and deployed:
+
+- Blogger page size is now capped at 25 entries per invocation. The importer preserves the existing `start-index` and overrides only `max-results`.
+- Cursor validation checks the next start-index against the actual entry count, so the new 25-entry pages advance by 25 and cannot silently skip a page.
+- `/health` now reports a running ingestion as degraded after ten minutes; it returns HTTP 503 for a failed or stale run.
+- The existing importer recovery threshold remains 15 minutes. A stale run is marked failed by the next scheduled invocation and the same committed cursor is retried.
+
+Current deployed Worker version: `7ef86542-af47-430a-884d-0999119ea42f`; deployment ID: `7d45f1dc-5754-4d85-8223-61914cd270ca`. The D1 binding, data and five-minute cron remain unchanged. Run #297 was still active at the 15:17 UTC check; its cursor was not manually modified.
