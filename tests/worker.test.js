@@ -83,7 +83,7 @@ test("generates NewsML-G2 2.36 XML with stable identity, versioning and escaped 
 test("health payload exposes safe ingestion progress without error details", () => {
   const payload = buildHealthPayload(
     {
-      next_url: "https://www.blogger.com/feeds/1461303524738926686/posts/default?alt=atom&start-index=3101&max-results=100",
+      next_url: "https://www.blogger.com/feeds/1461303524738926686/posts/default?alt=atom&start-index=3101&max-results=25",
       backfill_complete: 0
     },
     {
@@ -91,17 +91,19 @@ test("health payload exposes safe ingestion progress without error details", () 
       status: "completed",
       started_at: "2026-12-02T14:55:40Z",
       completed_at: "2026-12-02T14:56:58Z",
-      records_seen: 100,
+      records_seen: 25,
       records_created: 0,
       records_updated: 0
-    }
+    },
+    Date.parse("2026-12-02T15:00:00Z")
   );
   assert.equal(payload.status, "ok");
   assert.equal(payload.database, "connected");
   assert.equal(payload.ingestion.mode, "backfill");
   assert.equal(payload.ingestion.nextStartIndex, 3101);
   assert.equal(payload.ingestion.lastRun.id, 294);
-  assert.equal(payload.ingestion.lastRun.recordsSeen, 100);
+  assert.equal(payload.ingestion.lastRun.recordsSeen, 25);
+  assert.equal(payload.ingestion.lastRun.stale, false);
   assert.equal("error_message" in payload.ingestion.lastRun, false);
 });
 
@@ -110,4 +112,16 @@ test("health payload degrades when the latest ingestion run failed", () => {
   assert.equal(payload.status, "degraded");
   assert.equal(payload.ingestion.mode, "incremental");
   assert.equal(payload.ingestion.backfillComplete, true);
+});
+
+test("health payload degrades when a running ingestion exceeds ten minutes", () => {
+  const started = Date.parse("2026-12-02T15:00:00Z");
+  const payload = buildHealthPayload(
+    { next_url: "https://www.blogger.com/feeds/1461303524738926686/posts/default?start-index=3301", backfill_complete: 0 },
+    { id: 297, status: "running", started_at: "2026-12-02T15:00:00Z" },
+    started + 11 * 60 * 1000
+  );
+  assert.equal(payload.status, "degraded");
+  assert.equal(payload.ingestion.lastRun.stale, true);
+  assert.equal(payload.ingestion.lastRun.ageSeconds, 660);
 });
