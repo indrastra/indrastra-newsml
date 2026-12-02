@@ -21,13 +21,13 @@ The Worker is deployed via the Cloudflare API. The repository's `wrangler.toml` 
 
 ## Scheduled ingestion
 
-- Current cron: `*/30 * * * *` (every 30 minutes, UTC) while historical backfill is being verified.
-- The importer is designed to process up to two feed pages per backfill run and persist its continuation URL in `ingestion_state`.
-- After backfill completion, the importer is designed to return to one-page incremental checks.
+- Current cron: `*/5 * * * *` (every five minutes, UTC) while historical backfill is in progress.
+- The importer processes one feed page per scheduled run and persists its continuation URL in `ingestion_state`. This limit was applied to reduce CPU-limit risk.
+- After backfill completion, the importer continues with one-page incremental checks.
 - Restore the normal six-hour cron (`0 */6 * * *`) only after the historical archive is complete and reconciled.
 - Do not report backfill progress or completion without successful `sync_runs` records and a verified advancing cursor.
 
-Latest checked operational snapshot: 61 article records, no initialized `indrastra-blogger` cursor and no successful historical page batch. Blogger feed metadata reports 5,216 entries, which is not yet reconciled against unique eligible records.
+Latest verified operational snapshot (2 December 2026, 10:41 UTC): runs #236–#243 completed successfully, processing 100 entries each. The cursor advanced to `start-index=3301`. D1 contains 4,971 articles, 4,971 identifiers and 4,989 versions. Backfill is still in progress. Blogger feed metadata has reported 5,216 entries, which is not yet reconciled against unique eligible records.
 
 ## Deployment cautions
 
