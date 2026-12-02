@@ -9,7 +9,7 @@ const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(d
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
 });
 const xml = (body, status = 200) => new Response(body, {
-  status, headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "no-store" }
+  status, headers: { "content-type": "application/vnd.iptc.g2.newsitem+xml; charset=utf-8", "cache-control": "no-store" }
 });
 const esc = (s = "") => String(s).replace(/[<>&'"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[c]));
 const decodeXml = (s = "") => String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&apos;/g,"'");
@@ -42,6 +42,82 @@ const sha256 = async (text) => {
   return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
 };
 const uuid = () => crypto.randomUUID();
+const isoDate = (value, fallback) => {
+  const candidate = value || fallback || new Date().toISOString();
+  const parsed = new Date(candidate);
+  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
+};
+
+export function getStartIndex(value) {
+  try {
+    const parsed = new URL(value, FEED_URL);
+    const raw = parsed.searchParams.get("start-index");
+    return raw === null ? null : Number(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function extractNextPageURL(feed, pageUrl) {
+  const links = [...String(feed || "").matchAll(/<(?:[\\w.-]+:)?link\\b([^>]*)\\/?\\s*>/gi)].map(match => match[1]);
+  const next = links.find(attributes => /\\brel\\s*=\\s*["']next["']/i.test(attributes));
+  const href = next?.match(/\\bhref\\s*=\\s*["']([^"']+)["']/i)?.[1];
+  return href ? new URL(decodeXml(href), pageUrl).toString() : null;
+}
+
+export function assertForwardCursor(currentUrl, nextUrl) {
+  if (!nextUrl) return true;
+  const current = new URL(currentUrl, FEED_URL);
+  const next = new URL(nextUrl, current);
+  if (next.protocol !== "https:" ||
+      !["www.indrastra.com", "indrastra.com", "www.blogger.com"].includes(next.hostname) ||
+      !next.pathname.startsWith("/feeds/")) {
+    throw new Error("Rejected unexpected Blogger pagination URL");
+  }
+  if (next.origin !== current.origin || next.pathname !== current.pathname) {
+    throw new Error("Blogger pagination changed feed identity");
+  }
+  const currentIndex = getStartIndex(current.toString());
+  const nextIndex = getStartIndex(next.toString());
+  if (currentIndex !== null && nextIndex !== null && nextIndex <= currentIndex) {
+    throw new Error("Blogger pagination cursor did not advance: " + currentIndex + " -> " + nextIndex);
+  }
+  if (currentIndex !== null && nextIndex === null) {
+    throw new Error("Blogger pagination dropped the start-index cursor");
+  }
+  return true;
+}
+
+export function generateNewsMLG2(article) {
+  const published = isoDate(article.published_at);
+  const updated = isoDate(article.updated_at, published);
+  const language = String(article.language || "en");
+  const version = Math.max(1, Number(article.version_number) || 1);
+  const author = article.author ? `<creator><name>${esc(article.author)}</name></creator>` : "";
+  const modified = updated !== published ? `<contentModified>${updated}</contentModified>` : "";
+  const body = String(article.body_text || "");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<newsItem xmlns="http://iptc.org/std/nar/2006-10-01/" guid="urn:uuid:${esc(article.uuid || article.id)}" version="${version}" standard="NewsML-G2" standardversion="2.36" conformance="power" xml:lang="${esc(language)}">
+  <catalogRef href="https://iptc.org/std/catalog/catalog.IPTC-G2-Standards_42.xml"/>
+  <itemMeta>
+    <itemClass qcode="ninat:article"/>
+    <provider><name>IndraStra Global</name></provider>
+    <versionCreated>${updated}</versionCreated>
+    <firstCreated>${published}</firstCreated>
+    <pubStatus qcode="stat:usable"/>
+  </itemMeta>
+  <contentMeta>
+    <contentCreated>${published}</contentCreated>
+    ${modified}
+    ${author}
+    <language tag="${esc(language)}"/>
+    <headline>${esc(article.headline || "")}</headline>
+  </contentMeta>
+  <contentSet>
+    <inlineData contenttype="text/plain" xml:lang="${esc(language)}">${esc(body)}</inlineData>
+  </contentSet>
+</newsItem>`;
+}
 
 async function ingest(env) {
   if (!env.DB) throw new Error("D1 binding DB unavailable");
@@ -144,19 +220,20 @@ async function ingest(env) {
         }
       }
 
-      const links = [...feed.matchAll(/<link\b([^>]*)\/?\s*>/gi)].map(m=>m[1]);
-      const nextLink = links.find(attrs=>/\brel\s*=\s*["']next["']/i.test(attrs));
-      const href = nextLink?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
-      const candidate = href ? new URL(decodeXml(href), pageUrl).toString() : null;
+      const candidate = extractNextPageURL(feed, pageUrl);
       if (candidate && visited.has(candidate)) throw new Error("Blogger pagination loop detected");
+      assertForwardCursor(pageUrl.toString(), candidate);
       nextUrl = candidate;
 
-      // Commit the cursor after each fully processed page. If a later page fails,
-      // the next scheduled execution resumes from the last completed page.
+      // Compare-and-swap the continuation URL. A stale or concurrent invocation
+      // cannot overwrite a newer cursor or silently move the archive backwards.
       const complete = !nextUrl;
-      await env.DB.prepare(
-        "INSERT INTO ingestion_state (source,next_url,backfill_complete,updated_at) VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET next_url=excluded.next_url,backfill_complete=excluded.backfill_complete,updated_at=excluded.updated_at"
-      ).bind(SOURCE,complete?null:nextUrl,complete?1:0,new Date().toISOString()).run();
+      const cursorWrite = await env.DB.prepare(
+        "UPDATE ingestion_state SET next_url=?,backfill_complete=?,updated_at=? WHERE source=? AND next_url IS ?"
+      ).bind(complete ? null : nextUrl, complete ? 1 : 0, new Date().toISOString(), SOURCE, state?.next_url ?? null).run();
+      if (Number(cursorWrite.meta?.changes || 0) !== 1) {
+        throw new Error("Ingestion cursor changed concurrently; refusing to overwrite it");
+      }
     }
 
     const completedState = await env.DB.prepare("SELECT backfill_complete,next_url FROM ingestion_state WHERE source=?").bind(SOURCE).first();
@@ -196,10 +273,9 @@ export default {
     }
     const xmlMatch = path.match(/^\/article\/(\d+)\.xml$/);
     if (xmlMatch) {
-      const a = await env.DB.prepare("SELECT id, uuid, canonical_url, headline, language, publisher, author, published_at, updated_at, content_type FROM articles WHERE id=? AND status='published'").bind(xmlMatch[1]).first();
+      const a = await env.DB.prepare("SELECT id, uuid, canonical_url, headline, language, publisher, author, published_at, updated_at, content_type, body_text, (SELECT MAX(version_number) FROM article_versions WHERE article_id=articles.id) AS version_number FROM articles WHERE id=? AND status='published'").bind(xmlMatch[1]).first();
       if (!a) return json({ error: "not_found" }, 404);
-      const item = `<?xml version="1.0" encoding="UTF-8"?>\n<newsItem xmlns="http://iptc.org/std/NewsML-G2/2.33/" guid="urn:indrastra:newsml:${esc(a.uuid||a.id)}" version="1" standard="NewsML-G2" standardversion="2.33" xml:lang="${esc(a.language||"en")}"><itemMeta><itemClass qcode="ninat:article"/><provider><name>${esc(a.publisher||"IndraStra Global")}</name></provider><versionCreated>${esc(a.updated_at||a.published_at||"")}</versionCreated><firstCreated>${esc(a.published_at||"")}</firstCreated></itemMeta><contentMeta><headline>${esc(a.headline||"")}</headline>${a.author? `<creator><name>${esc(a.author)}</name></creator>`:""}<contentType>${esc(a.content_type||"article")}</contentType></contentMeta><link rel="canonical" href="${esc(a.canonical_url||"")}"/></newsItem>`;
-      return xml(item);
+      return xml(generateNewsMLG2(a));
     }
     return json({ error: "not_found" }, 404);
   },
