@@ -65,7 +65,7 @@ async function ingest(env) {
 
   try {
     let nextUrl = backfillComplete ? FEED_URL : (state?.next_url || FEED_URL);
-    const pageLimit = backfillComplete ? 1 : 2;
+    const pageLimit = 1; // Keep each scheduled invocation to one Blogger page to stay within Worker CPU limits.
     const visited = new Set();
 
     while (nextUrl && pagesFetched < pageLimit) {
