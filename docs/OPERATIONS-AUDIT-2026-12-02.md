@@ -125,3 +125,5 @@ The live Blogger page at start-index 3301 with `max-results=100` was approximate
 - The existing importer recovery threshold remains 15 minutes. A stale run is marked failed by the next scheduled invocation and the same committed cursor is retried.
 
 Current deployed Worker version: `7ef86542-af47-430a-884d-0999119ea42f`; deployment ID: `7d45f1dc-5754-4d85-8223-61914cd270ca`. The D1 binding, data and five-minute cron remain unchanged. Run #297 was still active at the 15:17 UTC check; its cursor was not manually modified.
+
+At 15:20:42 UTC, the public `/health` endpoint correctly changed to `status=degraded` and marked run #297 as `stale=true` after 602 seconds. The cursor remained at 3301. The scheduled importer recovery threshold is 15 minutes; the next eligible scheduled invocation should mark run #297 failed and retry the same cursor using the 25-entry page limit. No manual database update was made.
