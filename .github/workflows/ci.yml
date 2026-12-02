@@ -1,6 +1,15 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "scripts/**"
+      - "standards/**"
+      - "package.json"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
     paths:
@@ -10,6 +19,7 @@ on:
       - "standards/**"
       - "package.json"
       - ".github/workflows/ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,7 +28,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out pull request branch (SHA-256 Git object format)
+      - name: Check out repository (SHA-256 Git object format)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -26,8 +36,9 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          git -c "http.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "refs/heads/${GITHUB_HEAD_REF}:refs/remotes/origin/${GITHUB_HEAD_REF}"
-          git checkout --detach "refs/remotes/origin/${GITHUB_HEAD_REF}"
+          BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          git -c "http.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+          git checkout --detach "refs/remotes/origin/${BRANCH}"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -42,3 +53,8 @@ jobs:
         run: python -m pip install lxml
       - name: Generate and validate NewsML-G2 2.36 fixture
         run: npm run test:xml
+      - name: Validate deployed production NewsML endpoint
+        env:
+          NEWSML_BASE_URL: https://newsml.indrastra.com
+          NEWSML_ARTICLE_ID: "1"
+        run: python scripts/validate_live_newsml.py
