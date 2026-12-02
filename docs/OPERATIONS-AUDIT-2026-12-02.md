@@ -89,7 +89,8 @@ PR #3 (`fix/backfill-newsml-236`) contains:
 - [x] Add GitHub Actions CI.
 - [ ] Add ingestion integration tests against a staging D1 database.
 - [ ] Add failure and no-progress alert delivery.
-- [ ] Document backup/export and restore procedures.
+- [x] Document backup/export and restore procedures.
+- [ ] Configure and verify actual backup/export retention.
 - [ ] Verify all public routes externally after deployment.
 
 ## Safety constraints
