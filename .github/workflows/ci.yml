@@ -19,6 +19,7 @@ on:
       - "scripts/**"
       - "standards/**"
       - "package.json"
+      - "wrangler.toml"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
 
