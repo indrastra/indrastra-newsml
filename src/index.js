@@ -11,7 +11,7 @@ const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(d
 const xml = (body, status = 200) => new Response(body, {
   status, headers: { "content-type": "application/vnd.iptc.g2.newsitem+xml; charset=utf-8", "cache-control": "no-store" }
 });
-const esc = (s = "") => String(s).replace(/[<>&'"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[c]));
+const esc = (s = "") => String(s).replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]/g, "").replace(/[<>&'"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[c]));
 const decodeXml = (s = "") => String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&apos;/g,"'");
 const cleanText = (s = "") => decodeXml(s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/<[^>]*>/g," ")).replace(/\s+/g," ").trim();
 const tag = (xml, name) => {
@@ -96,25 +96,29 @@ export function assertForwardCursor(currentUrl, nextUrl, expectedIncrement = nul
 }
 
 export function generateNewsMLG2(article) {
-  const published = isoDate(article.published_at);
-  const updated = isoDate(article.updated_at, published);
+  const published = article.published_at ? isoDate(article.published_at) : null;
+  const updated = isoDate(article.updated_at, published || undefined);
   const language = String(article.language || "en");
   const version = Math.max(1, Number(article.version_number) || 1);
+  const guid = article.uuid ? "urn:uuid:" + article.uuid : "urn:indrastra:newsml:" + article.id;
+  const publisher = article.publisher || "IndraStra Global";
   const author = article.author ? `<creator><name>${esc(article.author)}</name></creator>` : "";
-  const modified = updated !== published ? `<contentModified>${updated}</contentModified>` : "";
+  const firstCreated = published ? `<firstCreated>${published}</firstCreated>` : "";
+  const contentCreated = published ? `<contentCreated>${published}</contentCreated>` : "";
+  const modified = published && updated !== published ? `<contentModified>${updated}</contentModified>` : "";
   const body = String(article.body_text || "");
   return `<?xml version="1.0" encoding="UTF-8"?>
-<newsItem xmlns="http://iptc.org/std/nar/2006-10-01/" guid="urn:uuid:${esc(article.uuid || article.id)}" version="${version}" standard="NewsML-G2" standardversion="2.36" conformance="power" xml:lang="${esc(language)}">
+<newsItem xmlns="http://iptc.org/std/nar/2006-10-01/" guid="${esc(guid)}" version="${version}" standard="NewsML-G2" standardversion="2.36" conformance="power" xml:lang="${esc(language)}">
   <catalogRef href="https://iptc.org/std/catalog/catalog.IPTC-G2-Standards_42.xml"/>
   <itemMeta>
     <itemClass qcode="ninat:text"/>
-    <provider><name>IndraStra Global</name></provider>
+    <provider><name>${esc(publisher)}</name></provider>
     <versionCreated>${updated}</versionCreated>
-    <firstCreated>${published}</firstCreated>
+    ${firstCreated}
     <pubStatus qcode="stat:usable"/>
   </itemMeta>
   <contentMeta>
-    <contentCreated>${published}</contentCreated>
+    ${contentCreated}
     ${modified}
     ${author}
     <language tag="${esc(language)}"/>
