@@ -6,14 +6,14 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 
 ## Current status
 
-**Core service deployed; historical backfill in progress; NewsML-G2 2.36 implementation validated in CI and awaiting merge/deployment.**
+**NewsML-G2 2.36 deployed and live-validated; historical backfill in progress.**
 
 The production Worker, custom domain, D1 database and public read-only API are deployed. Scheduled Blogger Atom ingestion is active every five minutes.
 
 Live D1 audit on 2 December 2026:
 
 - 4,971 articles, 4,971 article identifiers and 4,992 article versions.
-- 294 synchronization-run records.
+- 297 synchronization-run records (latest run #297 was still running at the 15:14 UTC snapshot).
 - No duplicate Blogger source IDs.
 - No Blogger articles missing their identifier.
 - No articles missing a version record.
@@ -25,9 +25,7 @@ The public health endpoint now exposes safe ingestion telemetry, including backf
 
 ### NewsML-G2 2.36 upgrade
 
-The production Worker still serves the previous 2.33 XML implementation. PR #3 contains the 2.36 Power generator, official IPTC 2.36 Power XSD and `xml.xsd` dependency, Catalog 42, cursor protections, unit tests and schema/catalog validation.
-
-**GitHub Actions CI passed** on 2 December 2026 (run #43): all ten Node unit tests passed, and the generated NewsItem passed the official IPTC 2.36 Power XSD and Catalog 42 alias validation. The PR remains open for final review and merge. Production deployment and external endpoint verification remain pending.
+The production Worker now serves NewsML-G2 2.36 Power. PR #3 has been merged, and the Worker was deployed on 2 December 2026 (version `752a69a8-f0df-4309-b1f1-82f757d10b09`). GitHub Actions run #47 passed all ten Node tests and local XSD/Catalog validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The production XML endpoint returns HTTP 200 with `application/vnd.iptc.g2.newsitem+xml` and `standardversion="2.36"`.
 
 ## Objectives
 
@@ -55,7 +53,7 @@ The production Worker still serves the previous 2.33 XML implementation. PR #3 c
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles
 - `GET /api/v1/articles/{id}` — published article record
-- `GET /article/{id}.xml` — currently deployed 2.33 XML implementation; 2.36 upgrade pending deployment
+- `GET /article/{id}.xml` — deployed NewsML-G2 2.36 Power NewsItem XML
 
 See [API documentation](docs/API.md).
 
@@ -71,7 +69,7 @@ Source feed:
 - Deduplication uses canonical URL or Blogger source ID.
 - Version history and synchronization audit are stored in `article_versions` and `sync_runs`.
 - Public API is read-only; ingestion is performed by the scheduled Worker handler. No public write endpoint is exposed.
-- Forward-only cursor validation, page-size progression checks, feed identity validation and compare-and-swap cursor updates are included in PR #3; production deployment is pending.
+- Forward-only cursor validation, exact page-size progression checks, feed identity validation and compare-and-swap cursor updates are deployed.
 
 ## Standards resources
 
