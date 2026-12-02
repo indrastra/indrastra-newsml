@@ -124,6 +124,7 @@ package.json         Node test commands
 - [Roadmap](docs/ROADMAP.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Live operations audit](docs/OPERATIONS-AUDIT-2026-12-02.md)
+- [Recovery and backup runbook](docs/RECOVERY-RUNBOOK.md)
 - [Standards resources and validation](standards/README.md)
 
 ## Publisher
