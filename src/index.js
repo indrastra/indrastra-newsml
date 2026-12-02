@@ -234,7 +234,7 @@ async function ingest(env) {
       } else {
         const candidate = extractNextPageURL(feed, pageUrl);
         if (candidate && visited.has(candidate)) throw new Error("Blogger pagination loop detected");
-        const pageEntryCount = (feed.match(/<entry(?:\\s[^>]*)?>/gi) || []).length;
+        const pageEntryCount = (feed.match(/<entry(?:\s[^>]*)?>/gi) || []).length;
         if (pageEntryCount !== entries.length) {
           throw new Error("Blogger page contains malformed or unsupported Atom entries");
         }
