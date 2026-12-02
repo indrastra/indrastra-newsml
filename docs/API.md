@@ -5,7 +5,7 @@ Base URL: `https://newsml.indrastra.com`
 ## Public read endpoints
 
 - `GET /` — project landing page
-- `GET /health` — service health and database binding status
+- `GET /health` — service/database health, backfill mode, next cursor and latest synchronization summary; returns HTTP 503 when the database is unavailable or the latest run failed
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles (limit 1–100)
 - `GET /api/v1/articles/{id}` — published article record by numeric ID
