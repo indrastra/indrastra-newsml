@@ -7,8 +7,15 @@ binding = "DB"
 database_name = "indrastra-newsml"
 database_id = "69061d18-6a2c-485a-80d7-056c50e3d55c"
 
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "indrastra-newsml-backups"
+
 [vars]
 APP_ENV = "prototype"
+CLOUDFLARE_ACCOUNT_ID = "b7e8597d770937834c20be6dbe0944c2"
+D1_DATABASE_ID = "69061d18-6a2c-485a-80d7-056c50e3d55c"
+D1_DATABASE_NAME = "indrastra-newsml"
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/5 * * * *", "0 2 * * *"]
