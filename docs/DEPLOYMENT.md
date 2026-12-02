@@ -33,12 +33,12 @@ D1 inspection:
 - 4,971 articles.
 - 4,971 article identifiers.
 - 4,992 article versions.
-- 298 synchronization runs.
+- 299 synchronization runs.
 - No duplicate Blogger source IDs.
 - No Blogger articles missing identifiers.
 - No articles missing version records.
 - No articles missing publication/update timestamps or body text.
-- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3326&max-results=25`.
+- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3351&max-results=25`.
 
 Run #294 processed the page at start-index 3001, saw 100 entries, created/updated zero because all 100 source IDs were already in D1, and completed successfully. The cursor advanced to 3101. The earlier recorded 3301 value could not be corroborated and is treated as stale/unverified.
 
@@ -51,7 +51,7 @@ Cloudflare configuration:
 
 ## NewsML-G2 2.36 production deployment
 
-PR #3 is merged. Worker version `e3a02d79-2453-4bb8-b805-5f226ef476ce` (version number 27) was deployed on 2 December 2026; deployment ID `dab77657-028c-4e1d-b9f0-4173a65cdaf1`. This is the current release with the 25-entry page limit, stale-run health detection and refreshed production landing-page status.
+PR #3 is merged. Worker version `8595d320-abe6-4e5d-9fa1-da49e94ba539` (version number 28) was deployed on 2 December 2026; deployment ID `ccf742fb-ea73-4c0e-8975-cc9595e1cdd6`. This is the current release with the 25-entry page limit, stale-run health detection and refreshed production landing-page status.
 
 - The production XML endpoint now emits NewsML-G2 2.36 Power NewsItems.
 - The official IPTC 2.36 Power XSD, `xml.xsd` dependency and Catalog 42 are pinned in the repository.
@@ -80,3 +80,12 @@ A one-off D1 export was completed immediately before deployment. This is a deplo
 - Public `/health` is HTTP 200/status=ok. The five-minute schedule remains active.
 - Blogger reports `openSearch:totalResults=5218`; D1 has 4,971 distinct Blogger source IDs. The provisional 247-entry difference must be explained through terminal pagination and source reconciliation; see [issue #8](https://github.com/indrastra/indrastra-newsml/issues/8).
 - Do not change to the six-hour cron until backfill completion and reconciliation are verified.
+
+
+## Latest backfill progress — 2 December 2026, 15:36 UTC
+
+- Run #299 completed at 15:36:01.764 UTC after fetching 25 entries from start-index 3326.
+- The continuation cursor advanced to `start-index=3351&max-results=25`; `backfill_complete=0`.
+- Current D1 counts: 4,971 articles, 4,971 identifiers, 4,992 versions and 299 sync runs.
+- Run #299 created/updated zero records because all 25 source IDs already existed. The cursor advancement and completed run confirm successful page progression.
+- The public health endpoint returned HTTP 200/status=ok. Continue the five-minute cron and do not restore the six-hour schedule before terminal-page reconciliation.
