@@ -6,23 +6,21 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 
 ## Current status
 
-**Core service deployed. Historical archive backfill is implemented but not yet operationally verified. IPTC NewsML-G2 conformance and production hardening remain in progress.**
+**Core service deployed; scheduled historical backfill is in progress.** The production Worker, custom domain, D1 database and public read-only API are deployed.
 
-- GitHub repository and project documentation established.
-- Cloudflare Worker deployed as `indrastra-newsml`.
-- Custom domain configured: [newsml.indrastra.com](https://newsml.indrastra.com/).
-- Cloudflare D1 database provisioned and bound to the Worker.
-- Existing D1 schema preserved; no destructive migration applied.
-- Public read-only API routes implemented.
-- Worker-served landing page implemented.
-- Blogger Atom ingestion and resumable pagination importer implemented.
-- Scheduled trigger is currently configured every 30 minutes (UTC) while historical ingestion is being verified.
-- Latest operational check: 61 article records; no initialized historical backfill cursor and no successful historical page batch recorded.
-- Blogger's feed metadata reports 5,216 entries. This is a source-reported count, not a verified count of unique eligible articles or successfully imported records.
-- Article deduplication, version tracking and sync-run audit logging are implemented.
-- NewsML-G2 XML endpoint is a prototype and has **not** passed official IPTC schema validation.
+- Scheduled Blogger Atom ingestion is active every five minutes (UTC).
+- Each scheduled invocation processes one feed page to stay within Worker CPU limits.
+- Latest verified check: 2 December 2026, 10:41 UTC.
+- Eight consecutive runs (#236–#243) completed successfully, each processing 100 feed entries.
+- The resumable Blogger cursor advanced to `start-index=3301`.
+- Current D1 counts: 4,971 articles, 4,971 article identifiers and 4,989 article versions.
+- Blogger feed metadata has reported 5,216 entries; this is a source-reported count, not a verified count of unique eligible articles.
+- The historical archive backfill is not complete and must continue to be reconciled.
+- The NewsML-G2 XML route is a prototype and has not passed validation against official IPTC 2.36 schemas and Catalog 42.
+- Automated tests, schema validation, monitoring/alerting, recovery procedures and final production-readiness review remain outstanding.
 
-The importer must be proven through D1 audit records before historical ingestion can be described as progressing or complete. The current 30-minute schedule is a temporary operational setting; restore the normal six-hour schedule after the backfill is complete and reconciled.
+The latest run data demonstrates successful scheduled page processing and cursor advancement, but does not establish that the full archive has been imported.
+
 
 ## Objectives
 
