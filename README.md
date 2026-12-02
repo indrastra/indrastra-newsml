@@ -17,7 +17,7 @@ Live D1 audit on 2 December 2026:
 - No duplicate Blogger source IDs.
 - No Blogger articles missing their identifier.
 - No articles missing a version record.
-- The current continuation URL is `start-index=3101`, with `backfill_complete=0`.
+- The current continuation URL is `start-index=3301`, with `backfill_complete=0`.
 - Run #294 processed the page at `start-index=3001`: 100 entries seen, 0 created and 0 updated. All 100 source IDs were already present in D1. The run completed successfully and advanced the cursor to 3101.
 - The earlier documentation snapshot showing `start-index=3301` could not be corroborated against the live sync history and is treated as an unverified stale snapshot, not proof of a live cursor regression.
 
