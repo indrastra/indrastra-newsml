@@ -29,8 +29,15 @@ test("reads start-index from a feed URL", () => {
   assert.equal(getStartIndex("https://www.indrastra.com/feeds/posts/default?alt=atom"), null);
 });
 
-test("accepts strictly increasing Blogger cursors", () => {
-  assert.equal(assertForwardCursor(current, current.replace("3001", "3101")), true);
+test("accepts the exact next Blogger page and entry-count increment", () => {
+  assert.equal(assertForwardCursor(current, current.replace("3001", "3101"), 100), true);
+});
+
+test("rejects a forward cursor that skips a page", () => {
+  assert.throws(
+    () => assertForwardCursor(current, current.replace("3001", "3201"), 100),
+    /skipped or repeated entries/
+  );
 });
 
 test("rejects repeated or regressed cursors", () => {
