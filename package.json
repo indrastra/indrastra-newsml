@@ -1,0 +1,12 @@
+{
+  "name": "indrastra-newsml",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:xml": "node tests/write-newsml-fixture.js && python scripts/validate_newsml.py tests/generated/newsitem-2.36.xml"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
