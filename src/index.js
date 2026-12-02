@@ -134,10 +134,6 @@ async function runDailyBackup(env) {
       await env.BACKUPS.delete(key);
       throw new Error("R2 backup verification failed: uploaded object size does not match export size");
     }
-    if (sourceEtag && stored?.etag && sourceEtag.replaceAll('"', '') !== stored.etag.replaceAll('"', '')) {
-      await env.BACKUPS.delete(key);
-      throw new Error("R2 backup verification failed: source and destination ETags differ");
-    }
     const manifest = {
       status: "complete",
       database: env.D1_DATABASE_NAME || "indrastra-newsml",
@@ -148,7 +144,7 @@ async function runDailyBackup(env) {
       destinationEtag: stored?.etag || head.etag || null,
       exportedAt: new Date().toISOString(),
       retentionDays: 30,
-      integrity: "size-and-etag-verified"
+      integrity: "content-length-and-stored-size-verified"
     };
     await env.BACKUPS.put(key + ".manifest.json", JSON.stringify(manifest, null, 2), {
       httpMetadata: { contentType: "application/json" }
