@@ -51,7 +51,7 @@ Immediately after run #294, production D1 showed `next_url=start-index=3101` and
 
 ## Code and standards remediation
 
-PR #3 (`fix/backfill-newsml-236`) contains:
+PR #3 (`fix/backfill-newsml-236`) was merged and its implementation deployed to production. The deployed Worker version is `752a69a8-f0df-4309-b1f1-82f757d10b09`; deployment ID `112c0151-64e8-4de6-8353-672f1adf7f54`. It contains:
 - Forward-only pagination cursor validation and exact page-entry progression checks.
 - Approved feed identity checks and pagination-loop detection.
 - Compare-and-swap D1 cursor updates to prevent stale/concurrent invocations from overwriting a newer cursor.
@@ -63,7 +63,7 @@ PR #3 (`fix/backfill-newsml-236`) contains:
 - Node unit tests, generated XML fixture, XSD/catalog validation and GitHub Actions CI.
 - A safe public `/health` payload with backfill mode, cursor and last-run summary; latest failed run maps to HTTP 503 without exposing internal error text.
 
-**CI passed on 2 December 2026 (run #43):** all ten Node unit tests passed; generated XML passed the official IPTC 2.36 Power XSD and Catalog 42 alias checks. PR #3 remains open for final review/merge. These changes are not deployed to production yet. The public XML endpoint still runs the legacy 2.33 implementation.
+**CI passed:** run #47 passed all ten Node unit tests and local schema/catalog validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The live XML endpoint returned HTTP 200 with the NewsML-G2 NewsItem media type and `standardversion="2.36"`.
 
 ## Required remaining work
 
@@ -82,8 +82,8 @@ PR #3 (`fix/backfill-newsml-236`) contains:
 - [x] Implement the 2.36 Power NewsItem generator.
 - [x] Add generated XML fixture and validation scripts.
 - [x] Pass XSD and Catalog 42 validation in CI.
-- [ ] Complete final review and merge PR #3.
-- [ ] Deploy the 2.36 generator and verify the public XML endpoint.
+- [x] Merge PR #3 and deploy the Worker.
+- [x] Validate the live public XML endpoint against the pinned XSD and Catalog 42.
 
 ### P2 — Automated quality and operations
 - [x] Add parser/pagination and XML generator unit tests.
