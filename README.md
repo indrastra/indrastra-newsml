@@ -13,15 +13,15 @@ The production Worker, custom domain, D1 database and public read-only API are d
 Live D1 audit on 2 December 2026:
 
 - 4,971 articles, 4,971 article identifiers and 4,992 article versions.
-- 297 synchronization-run records (latest run #297 remained stuck in `running` state at the 15:25 UTC check, despite the stale-run recovery threshold having elapsed).
+- 298 synchronization-run records (latest run #298 completed successfully at 15:30:51 UTC after automatic recovery of stale run #297).
 - No duplicate Blogger source IDs.
 - No Blogger articles missing their identifier.
 - No articles missing a version record.
-- The current continuation URL is `start-index=3301`, with `backfill_complete=0`.
+- The current continuation URL is `start-index=3326`, with `backfill_complete=0`.
 - Run #294 processed the page at `start-index=3001`: 100 entries seen, 0 created and 0 updated. All 100 source IDs were already present in D1. The run completed successfully and advanced the cursor to 3101.
 - The earlier documentation snapshot showing `start-index=3301` could not be corroborated against the live sync history and is treated as an unverified stale snapshot, not proof of a live cursor regression.
 
-The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor, latest run age and stale-run status. It returns HTTP 503 for a failed run or a run still marked active after ten minutes. The importer now requests 25 Blogger entries per page to limit response size and execution time. The health endpoint reports degraded status for failed runs or runs older than ten minutes. Automatic stale-run recovery has not yet been confirmed because run #297 remained active beyond the 15-minute recovery threshold at the 15:25 UTC check. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
+The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor, latest run age and stale-run status. It returns HTTP 503 for a failed run or a run still marked active after ten minutes. The importer now requests 25 Blogger entries per page to limit response size and execution time. The health endpoint reports degraded status for failed runs or runs older than ten minutes. Automatic recovery was verified at 15:30:39 UTC: run #297 was marked failed as abandoned, run #298 fetched 25 entries and completed in 12 seconds, and the cursor advanced from 3301 to 3326. Article, identifier and version counts were unchanged, as all 25 source IDs were already represented. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
 
 ### NewsML-G2 2.36 upgrade
 
