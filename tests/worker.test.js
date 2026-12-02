@@ -63,7 +63,7 @@ test("generates NewsML-G2 2.36 XML with stable identity, versioning and escaped 
     published_at: "2026-12-01T10:00:00Z",
     updated_at: "2026-12-02T10:00:00Z",
     version_number: 3,
-    body_text: "A <sample> & body.\\u0001"
+    body_text: "A <sample> & body.\u0001"
   });
   assert.match(output, /http:\/\/iptc\.org\/std\/nar\/2006-10-01\//);
   assert.match(output, /standardversion="2\.36"/);
@@ -73,7 +73,7 @@ test("generates NewsML-G2 2.36 XML with stable identity, versioning and escaped 
   assert.match(output, /qcode="ninat:text"/);
   assert.match(output, /qcode="stat:usable"/);
   assert.match(output, /IndraStra Global &amp; Labs/);
-  assert.doesNotMatch(output, /\\u0001/);
+  assert.doesNotMatch(output, /\u0001/);
   assert.match(output, /Trade &amp; technology &lt;outlook&gt;/);
   assert.match(output, /A &lt;sample&gt; &amp; body\./);
   assert.doesNotMatch(output, /NewsML-G2\/2\.33|standardversion="2\.33"/);
