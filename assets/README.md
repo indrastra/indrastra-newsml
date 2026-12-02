@@ -1,0 +1,1 @@
+IndraStra NewsML brand assets.
