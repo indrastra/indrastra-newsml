@@ -63,7 +63,7 @@ PR #3 (`fix/backfill-newsml-236`) was merged and its implementation deployed to 
 - Node unit tests, generated XML fixture, XSD/catalog validation and GitHub Actions CI.
 - A safe public `/health` payload with backfill mode, cursor and last-run summary; latest failed run maps to HTTP 503 without exposing internal error text.
 
-**CI passed:** run #47 passed all ten Node unit tests and local schema/catalog validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The live XML endpoint returned HTTP 200 with the NewsML-G2 NewsItem media type and `standardversion="2.36"`.
+**CI passed:** run #47 passed all eleven Node unit tests and local schema/catalog validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The live XML endpoint returned HTTP 200 with the NewsML-G2 NewsItem media type and `standardversion="2.36"`.
 
 ## Required remaining work
 
