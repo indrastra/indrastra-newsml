@@ -52,7 +52,7 @@
 - [ ] Add ingestion failure and no-progress alert delivery
 - [ ] Enrich and preserve Blogger labels/categories
 
-**Live snapshot (2 December 2026):** D1 contains 4,971 articles, 4,971 identifiers and 4,992 versions. There are 294 sync runs. The live cursor is start-index=3101 and backfill_complete=0. Run #294 processed the preceding page at start-index=3001, saw 100 entries, created/updated zero because all 100 source IDs were already present, and advanced the cursor to 3101. The earlier 3301 snapshot could not be corroborated and is treated as stale/unverified. The backfill remains active.
+**Live snapshot (2 December 2026):** D1 contains 4,971 articles, 4,971 identifiers and 4,992 versions. There are 297 sync runs. The live cursor is start-index=3301 and backfill_complete=0. Run #294 processed the preceding page at start-index=3001, saw 100 entries, created/updated zero because all 100 source IDs were already present, and advanced the cursor to 3101. The earlier 3301 snapshot could not be corroborated and is treated as stale/unverified. The backfill remains active.
 
 ## Milestone 4 — Operations and security
 - [x] Protected-by-design ingestion (scheduled internal handler; no public write route)
