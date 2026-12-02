@@ -9,7 +9,7 @@ Base URL: `https://newsml.indrastra.com`
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles (limit 1–100)
 - `GET /api/v1/articles/{id}` — published article record by numeric ID
-- `GET /article/{id}.xml` — currently deployed NewsML-G2 2.33 XML implementation; the 2.36 upgrade is validated in CI and awaiting merge/deployment
+- `GET /article/{id}.xml` — deployed NewsML-G2 2.36 Power NewsItem XML
 
 ## Content ingestion
 
@@ -43,15 +43,12 @@ Run #294 processed the page at start-index 3001, saw 100 entries, created 0 and 
 
 ## NewsML-G2 version target
 
-The target is IPTC NewsML-G2 2.36 Power with IPTC Catalog 42. PR #3 contains the new 2.36 NewsItem generator and pinned official schema/catalog resources.
-
-**CI passed on 2 December 2026:** all ten Node unit tests passed, and the generated XML passed the official 2.36 Power XSD and Catalog 42 alias validation. The production XML route remains on the legacy 2.33 implementation until PR #3 is merged and deployed.
+The production service now emits IPTC NewsML-G2 2.36 Power with IPTC Catalog 42. PR #3 is merged and the Worker deployment is complete. GitHub Actions run #47 passed all ten Node unit tests and local schema/catalog validation. Run #49 validated the live production `/article/1.xml` response against the pinned official 2.36 Power XSD and Catalog 42.
 
 ## Known limitations
 
 - Historical archive backfill is incomplete.
 - Incremental ingestion after backfill completion has not yet been verified in production.
-- Production XML endpoint has not yet been upgraded to the 2.36 generator.
 - Monitoring alerts, backup/restore runbook and final production readiness review remain outstanding.
 
 See [live operations audit](OPERATIONS-AUDIT-2026-12-02.md) and [roadmap](ROADMAP.md).
