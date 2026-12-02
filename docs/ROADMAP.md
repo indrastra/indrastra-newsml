@@ -27,9 +27,9 @@
 - [x] Implement NewsItem generator using News Architecture namespace
 - [x] Add generated XML fixture and schema/catalog validation script
 - [x] Pass official 2.36 Power XSD and Catalog 42 validation in CI
-- [ ] Final review and merge PR #3
-- [ ] Deploy the 2.36 generator and verify the public XML endpoint
-- [ ] Verify all generated records and metadata mappings in production
+- [x] Final review and merge PR #3
+- [x] Deploy the 2.36 generator and verify the public XML endpoint
+- [x] Validate live production NewsItem against the pinned 2.36 Power XSD and Catalog 42
 
 ## Milestone 3 — Ingestion
 - [x] Blogger Atom feed parser
