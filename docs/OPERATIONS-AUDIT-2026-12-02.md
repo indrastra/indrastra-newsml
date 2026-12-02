@@ -153,3 +153,19 @@ Cloudflare persistent Worker telemetry confirms the five-minute Cron is firing n
 - Counts remain 4,971 articles, 4,971 identifiers and 4,992 versions. This is expected because the 25 source IDs were already represented in D1; successful progress is demonstrated by the cursor advance and completed run, not by record creation.
 - Public `/health` returned HTTP 200 with `status=ok`, database connected, run #298 completed and `nextStartIndex=3326`.
 - Recovery is verified. Continue the 5-minute schedule and do not restore the six-hour cadence until the source's terminal page and reconciliation checks are complete.
+
+
+## Archive size and provisional reconciliation baseline — 2 December 2026, 15:33 UTC
+
+- A live fetch of Blogger Atom at `start-index=3326&max-results=25` returned HTTP 200, 25 entry elements and `openSearch:totalResults=5218`.
+- The response's `rel="next"` link advances to `start-index=3351&max-results=25`.
+- D1 contains 4,971 Blogger articles and 4,971 distinct Blogger source IDs. The difference from the feed-reported total is 247 entries. This is a **provisional reconciliation gap**, not a conclusion that 247 published articles are missing: the feed total may include records that the importer correctly excludes, duplicates or records without the required ID/title/alternate URL.
+- The importer has not reached the terminal page. Issue #8 tracks completion of pagination and a full source-ID/canonical-URL reconciliation. Do not set `backfill_complete=1` based only on this count comparison.
+
+## Landing-page refresh deployment — 2 December 2026, 15:32:47 UTC
+
+- PR #7 was merged after CI run #57 passed all eleven unit tests, local IPTC 2.36 XSD/Catalog 42 checks and live production endpoint validation.
+- Worker version `2219d503-1c96-456f-8f43-cdc4fb9f6b54` (version number 26) was deployed; deployment ID `47840c7f-619f-4dc8-970f-eaddebc4be9f`.
+- This was a code-content-only update to align the Worker-served landing page with verified operations status. Compatibility date `2026-12-01`, D1 binding `DB` (same database ID), `APP_ENV=prototype`, five-minute cron, observability and persistent invocation logs were verified unchanged.
+- Post-deployment external smoke tests returned HTTP 200 for `/` and `/health`; `/article/1.xml` returned HTTP 200 with `application/vnd.iptc.g2.newsitem+xml`.
+- Health remained `status=ok`, with run #298 completed and cursor `start-index=3326`.

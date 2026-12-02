@@ -18,6 +18,7 @@ Live D1 audit on 2 December 2026:
 - No Blogger articles missing their identifier.
 - No articles missing a version record.
 - The current continuation URL is `start-index=3326`, with `backfill_complete=0`.
+- The live Blogger Atom feed reports `openSearch:totalResults=5218`; compared with 4,971 stored distinct Blogger source IDs, this leaves a provisional 247-entry difference to reconcile at the terminal page. The feed total is not assumed to equal eligible public articles.
 - Run #294 processed the page at `start-index=3001`: 100 entries seen, 0 created and 0 updated. All 100 source IDs were already present in D1. The run completed successfully and advanced the cursor to 3101.
 - The earlier documentation snapshot showing `start-index=3301` could not be corroborated against the live sync history and is treated as an unverified stale snapshot, not proof of a live cursor regression.
 
@@ -25,7 +26,7 @@ The public health endpoint now exposes safe ingestion telemetry, including backf
 
 ### NewsML-G2 2.36 upgrade
 
-The production Worker now serves NewsML-G2 2.36 Power. PR #3 has been merged, and the Worker was deployed on 2 December 2026 (version `7ef86542-af47-430a-884d-0999119ea42f` (deployment `7d45f1dc-5754-4d85-8223-61914cd270ca`)). GitHub Actions run #52 passed all eleven Node unit tests and local XSD/Catalog validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The production XML endpoint returns HTTP 200 with `application/vnd.iptc.g2.newsitem+xml` and `standardversion="2.36"`.
+The production Worker now serves NewsML-G2 2.36 Power. PR #3 has been merged, and the Worker was deployed on 2 December 2026 (version `2219d503-1c96-456f-8f43-cdc4fb9f6b54` (deployment `47840c7f-619f-4dc8-970f-eaddebc4be9f`)). GitHub Actions run #57 passed all eleven Node unit tests, local XSD/Catalog validation and live production validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The production XML endpoint returns HTTP 200 with `application/vnd.iptc.g2.newsitem+xml` and `standardversion="2.36"`.
 
 ## Objectives
 
@@ -122,6 +123,7 @@ package.json         Node test commands
 - [Roadmap](docs/ROADMAP.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Live operations audit](docs/OPERATIONS-AUDIT-2026-12-02.md)
+- [Historical backfill and archive reconciliation issue #8](https://github.com/indrastra/indrastra-newsml/issues/8)
 - [Recovery and backup runbook](docs/RECOVERY-RUNBOOK.md)
 - [Standards resources and validation](standards/README.md)
 
