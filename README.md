@@ -27,7 +27,7 @@ The public health endpoint now exposes safe ingestion telemetry, including backf
 
 The production Worker still serves the previous 2.33 XML implementation. PR #3 contains the 2.36 Power generator, official IPTC 2.36 Power XSD and `xml.xsd` dependency, Catalog 42, cursor protections, unit tests and schema/catalog validation.
 
-**GitHub Actions CI passed** on 2 December 2026 (run #31): all eight Node unit tests passed, and the generated NewsItem passed the official IPTC 2.36 Power XSD and Catalog 42 alias validation. The PR remains open for final review and merge. Production deployment and external endpoint verification remain pending.
+**GitHub Actions CI passed** on 2 December 2026 (run #43): all ten Node unit tests passed, and the generated NewsItem passed the official IPTC 2.36 Power XSD and Catalog 42 alias validation. The PR remains open for final review and merge. Production deployment and external endpoint verification remain pending.
 
 ## Objectives
 
