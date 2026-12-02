@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   assertForwardCursor,
+  buildHealthPayload,
   extractNextPageURL,
   generateNewsMLG2,
   getStartIndex
@@ -77,4 +78,36 @@ test("generates NewsML-G2 2.36 XML with stable identity, versioning and escaped 
   assert.match(output, /Trade &amp; technology &lt;outlook&gt;/);
   assert.match(output, /A &lt;sample&gt; &amp; body\./);
   assert.doesNotMatch(output, /NewsML-G2\/2\.33|standardversion="2\.33"/);
+});
+
+test("health payload exposes safe ingestion progress without error details", () => {
+  const payload = buildHealthPayload(
+    {
+      next_url: "https://www.blogger.com/feeds/1461303524738926686/posts/default?alt=atom&start-index=3101&max-results=100",
+      backfill_complete: 0
+    },
+    {
+      id: 294,
+      status: "completed",
+      started_at: "2026-12-02T14:55:40Z",
+      completed_at: "2026-12-02T14:56:58Z",
+      records_seen: 100,
+      records_created: 0,
+      records_updated: 0
+    }
+  );
+  assert.equal(payload.status, "ok");
+  assert.equal(payload.database, "connected");
+  assert.equal(payload.ingestion.mode, "backfill");
+  assert.equal(payload.ingestion.nextStartIndex, 3101);
+  assert.equal(payload.ingestion.lastRun.id, 294);
+  assert.equal(payload.ingestion.lastRun.recordsSeen, 100);
+  assert.equal("error_message" in payload.ingestion.lastRun, false);
+});
+
+test("health payload degrades when the latest ingestion run failed", () => {
+  const payload = buildHealthPayload({ next_url: null, backfill_complete: 1 }, { status: "failed" });
+  assert.equal(payload.status, "degraded");
+  assert.equal(payload.ingestion.mode, "incremental");
+  assert.equal(payload.ingestion.backfillComplete, true);
 });
