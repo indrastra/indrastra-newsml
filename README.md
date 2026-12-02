@@ -6,21 +6,23 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 
 ## Current status
 
-**Core service deployed; scheduled historical backfill is in progress.** The production Worker, custom domain, D1 database and public read-only API are deployed.
+**Core service deployed; historical backfill and standards conformance are not yet complete.**
 
-- Scheduled Blogger Atom ingestion is active every five minutes (UTC).
-- Each scheduled invocation processes one feed page to stay within Worker CPU limits.
-- Latest verified check: 2 December 2026, 10:41 UTC.
-- Eight consecutive runs (#236–#243) completed successfully, each processing 100 feed entries.
-- The resumable Blogger cursor advanced to `start-index=3301`.
-- Current D1 counts: 4,971 articles, 4,971 article identifiers and 4,989 article versions.
-- Blogger feed metadata has reported 5,216 entries; this is a source-reported count, not a verified count of unique eligible articles.
-- The historical archive backfill is not complete and must continue to be reconciled.
-- The NewsML-G2 XML route is a prototype and has not passed validation against official IPTC 2.36 schemas and Catalog 42.
-- Automated tests, schema validation, monitoring/alerting, recovery procedures and final production-readiness review remain outstanding.
+The production Worker, custom domain, D1 database and public read-only API are deployed. The live Cloudflare/D1 audit on 2 December 2026 found:
 
-The latest run data demonstrates successful scheduled page processing and cursor advancement, but does not establish that the full archive has been imported.
+- Worker: `indrastra-newsml`; custom hostname: `newsml.indrastra.com`.
+- Scheduled Blogger Atom ingestion: every five minutes (UTC).
+- Worker observability and persistent invocation logs are enabled.
+- D1 contains 4,971 articles, 4,971 article identifiers and 4,992 article versions.
+- There are 293 synchronization-run records. The latest inspected run (#293) completed at 14:51:33 UTC, saw 100 feed entries, and created or updated no articles.
+- The current `ingestion_state.next_url` points to Blogger `start-index=3001`, with `backfill_complete=0`.
+- This cursor differs from the previously documented `start-index=3301`. Cursor regression or a stale/repeated pagination link must be investigated before claiming continued backfill progress.
+- The Blogger feed's reported total-entry metadata is not a verified count of unique, eligible articles.
+- The current Worker source still emits `standardversion="2.33"` and uses a version-specific namespace, despite the project target being NewsML-G2 2.36.
+- The XML endpoint is a prototype and has not passed validation against the official IPTC 2.36 Power schema and Catalog 42.
+- Automated regression tests, schema validation, failure alerting, recovery runbook and production-readiness review remain outstanding.
 
+Do not describe historical backfill as complete, or XML as standards-conformant, until the checks above have passed against live data and the pinned official IPTC resources.
 
 ## Objectives
 
@@ -37,8 +39,7 @@ The latest run data demonstrates successful scheduled page processing and cursor
 - **Runtime:** Cloudflare Workers
 - **Database:** Cloudflare D1
 - **Source ingestion:** IndraStra.com Blogger Atom feed
-- **Structured content standard:** IPTC NewsML-G2
-- **Target NewsML-G2 release:** 2.36
+- **Structured content standard:** IPTC NewsML-G2 2.36
 - **Target IPTC catalog:** Catalog 42
 - **Public hostname:** `newsml.indrastra.com`
 
@@ -49,7 +50,7 @@ The latest run data demonstrates successful scheduled page processing and cursor
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles
 - `GET /api/v1/articles/{id}` — published article record
-- `GET /article/{id}.xml` — NewsML-G2 XML prototype
+- `GET /article/{id}.xml` — NewsML-G2 XML prototype (not yet schema-validated)
 
 See [API documentation](docs/API.md).
 
@@ -59,18 +60,14 @@ Source feed:
 
 `https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=100`
 
-- The Blogger feed's first response returned 59 entries and exposed a pagination link.
-- Blogger feed metadata reported 5,216 total entries. This count is not yet reconciled against unique, eligible article records.
-- The importer follows Blogger pagination and stores a resumable cursor in the `ingestion_state` table.
-- Historical backfill processes one page per scheduled run to stay within Worker CPU limits; incremental ingestion also processes one page per run after backfill completion.
-- Current schedule: every five minutes (UTC) while backfill is in progress.
-- Latest verified operational snapshot (2 December 2026, 10:41 UTC): runs #236–#243 completed successfully, 100 feed entries each; cursor advanced to `start-index=3301`.
-- Current D1 counts: 4,971 articles, 4,971 identifiers and 4,989 versions. The full backfill remains incomplete.
-- Deduplication: canonical URL or Blogger source ID.
-- Version history and synchronization audit: `article_versions` and `sync_runs`.
+- The importer follows Blogger pagination and stores a resumable cursor in `ingestion_state`.
+- Historical backfill processes one page per scheduled run to stay within Worker CPU limits.
+- Incremental ingestion is intended to continue after backfill completion.
+- Deduplication uses canonical URL or Blogger source ID.
+- Version history and synchronization audit are stored in `article_versions` and `sync_runs`.
 - Public API is read-only; ingestion is performed by the scheduled Worker handler. No public write endpoint is exposed.
 
-Do not treat the backfill as active or complete until a scheduled run is recorded as completed, D1 shows the cursor advancing, and new records are reconciled.
+**Backfill warning:** the live cursor was `start-index=3001` at the 2 December 2026 audit, while an earlier snapshot recorded `start-index=3301`. Recent runs were completing but created/updated no records. Investigate pagination and verify monotonic cursor movement before treating these runs as evidence of backfill progress.
 
 ## Independence and identity
 
@@ -102,12 +99,14 @@ wrangler.toml        Wrangler configuration
 
 ## Standards and documentation
 
-- [IPTC](https://www.iptc.org/)
-- [IPTC NewsML-G2](https://www.iptc.org/standards/newsml-g2/)
+- [IPTC NewsML-G2 2.36 release](https://www.iptc.org/std/NewsML-G2/2.36/)
+- [IPTC NewsML-G2 2.36 specification](https://www.iptc.org/std/NewsML-G2/2.36/specification/NewsML-G2-2.36-specification.html)
+- [IPTC NewsML-G2 2.36 release announcement](https://iptc.org/news/newsml-g2-2-36-released-adding-properties-to-describe-the-use-of-ai/)
 - [API](docs/API.md)
 - [D1 schema](docs/D1-SCHEMA.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Deployment](docs/DEPLOYMENT.md)
+- [Live operations audit](docs/OPERATIONS-AUDIT-2026-12-02.md)
 
 ## Publisher
 
