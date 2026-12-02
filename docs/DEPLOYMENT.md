@@ -33,12 +33,12 @@ D1 inspection:
 - 4,971 articles.
 - 4,971 article identifiers.
 - 4,992 article versions.
-- 294 synchronization runs.
+- 297 synchronization runs.
 - No duplicate Blogger source IDs.
 - No Blogger articles missing identifiers.
 - No articles missing version records.
 - No articles missing publication/update timestamps or body text.
-- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3101`.
+- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3301`.
 
 Run #294 processed the page at start-index 3001, saw 100 entries, created/updated zero because all 100 source IDs were already in D1, and completed successfully. The cursor advanced to 3101. The earlier recorded 3301 value could not be corroborated and is treated as stale/unverified.
 
