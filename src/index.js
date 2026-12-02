@@ -61,9 +61,9 @@ export function getStartIndex(value) {
 }
 
 export function extractNextPageURL(feed, pageUrl) {
-  const links = [...String(feed || "").matchAll(/<(?:[\\w.-]+:)?link\\b([^>]*)\\/?\\s*>/gi)].map(match => match[1]);
-  const next = links.find(attributes => /\\brel\\s*=\\s*["']next["']/i.test(attributes));
-  const href = next?.match(/\\bhref\\s*=\\s*["']([^"']+)["']/i)?.[1];
+  const links = [...String(feed || "").matchAll(/<(?:[\w.-]+:)?link\b([^>]*)\/?\s*>/gi)].map(match => match[1]);
+  const next = links.find(attributes => /\brel\s*=\s*["']next["']/i.test(attributes));
+  const href = next?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
   return href ? new URL(decodeXml(href), pageUrl).toString() : null;
 }
 
