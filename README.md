@@ -21,7 +21,7 @@ Live D1 audit on 2 December 2026:
 - Run #294 processed the page at `start-index=3001`: 100 entries seen, 0 created and 0 updated. All 100 source IDs were already present in D1. The run completed successfully and advanced the cursor to 3101.
 - The earlier documentation snapshot showing `start-index=3301` could not be corroborated against the live sync history and is treated as an unverified stale snapshot, not proof of a live cursor regression.
 
-The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
+The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor and the latest run summary. It returns a degraded status when the latest sync run failed. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
 
 ### NewsML-G2 2.36 upgrade
 
@@ -51,7 +51,7 @@ The production Worker still serves the previous 2.33 XML implementation. PR #3 c
 ## Public API
 
 - `GET /` — project landing page
-- `GET /health` — health check
+- `GET /health` — service/database health, backfill mode, cursor and last synchronization summary (without exposing internal error details)
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles
 - `GET /api/v1/articles/{id}` — published article record
