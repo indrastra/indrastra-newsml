@@ -25,7 +25,7 @@ The public health endpoint now exposes safe ingestion telemetry, including backf
 
 ### NewsML-G2 2.36 upgrade
 
-The production Worker now serves NewsML-G2 2.36 Power. PR #3 has been merged, and the Worker was deployed on 2 December 2026 (version `752a69a8-f0df-4309-b1f1-82f757d10b09`). GitHub Actions run #47 passed all ten Node tests and local XSD/Catalog validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The production XML endpoint returns HTTP 200 with `application/vnd.iptc.g2.newsitem+xml` and `standardversion="2.36"`.
+The production Worker now serves NewsML-G2 2.36 Power. PR #3 has been merged, and the Worker was deployed on 2 December 2026 (version `752a69a8-f0df-4309-b1f1-82f757d10b09`). GitHub Actions run #47 passed all eleven Node unit tests and local XSD/Catalog validation. Run #49 additionally validated the live production `/health` and `/article/1.xml` responses against the pinned IPTC 2.36 Power XSD and Catalog 42. The production XML endpoint returns HTTP 200 with `application/vnd.iptc.g2.newsitem+xml` and `standardversion="2.36"`.
 
 ## Objectives
 
