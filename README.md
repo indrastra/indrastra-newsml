@@ -21,7 +21,7 @@ Live D1 audit on 2 December 2026:
 - Run #294 processed the page at `start-index=3001`: 100 entries seen, 0 created and 0 updated. All 100 source IDs were already present in D1. The run completed successfully and advanced the cursor to 3101.
 - The earlier documentation snapshot showing `start-index=3301` could not be corroborated against the live sync history and is treated as an unverified stale snapshot, not proof of a live cursor regression.
 
-The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor and the latest run summary. It returns a degraded status when the latest sync run failed. The importer now requests 25 entries per page to reduce feed response size and execution time. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
+The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor, latest run age and stale-run status. It returns HTTP 503 for a failed run or a run still marked active after ten minutes. The importer now requests 25 Blogger entries per page to limit response size and execution time. It returns a degraded status when the latest sync run failed. The importer now requests 25 entries per page to reduce feed response size and execution time. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
 
 ### NewsML-G2 2.36 upgrade
 
