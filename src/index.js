@@ -4,6 +4,162 @@
  * Ingestion is scheduled; no public write endpoint exists.
  */
 const PAGE_SIZE = 25;
+const BACKUP_LOCK_KEY = "locks/d1-export.json";
+const BACKUP_PREFIX = "d1/";
+const BACKUP_WARNING_BYTES = 6 * 1024 ** 3;
+const BACKUP_MAX_BYTES = 8 * 1024 ** 3;
+const BACKUP_LOCK_TTL_MS = 20 * 60 * 1000;
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+export function getBackupStorageDecision(currentBytes, incomingBytes = 0) {
+  const projected = Number(currentBytes || 0) + Number(incomingBytes || 0);
+  return {
+    currentBytes: Number(currentBytes || 0),
+    projectedBytes: projected,
+    warning: projected >= BACKUP_WARNING_BYTES,
+    allowed: projected < BACKUP_MAX_BYTES
+  };
+}
+
+async function getBackupStorageBytes(bucket) {
+  let cursor;
+  let total = 0;
+  do {
+    const page = await bucket.list({ prefix: BACKUP_PREFIX, limit: 1000, ...(cursor ? { cursor } : {}) });
+    for (const object of page.objects || []) total += Number(object.size || 0);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return total;
+}
+
+async function acquireBackupLock(bucket) {
+  const existing = await bucket.get(BACKUP_LOCK_KEY);
+  if (existing) {
+    let lock;
+    try { lock = await existing.json(); } catch { lock = null; }
+    if (Number(lock?.expiresAt || 0) > Date.now()) return false;
+    await bucket.delete(BACKUP_LOCK_KEY);
+  }
+  await bucket.put(BACKUP_LOCK_KEY, JSON.stringify({
+    owner: "daily-d1-export",
+    startedAt: new Date().toISOString(),
+    expiresAt: Date.now() + BACKUP_LOCK_TTL_MS
+  }), { httpMetadata: { contentType: "application/json" } });
+  return true;
+}
+
+async function waitForIngestionToFinish(env, maxWaitMs = 3 * 60 * 1000) {
+  const deadline = Date.now() + maxWaitMs;
+  while (Date.now() < deadline) {
+    const active = await env.DB.prepare(
+      "SELECT id,started_at FROM sync_runs WHERE status='running' ORDER BY id DESC LIMIT 1"
+    ).first();
+    if (!active) return;
+    await sleep(5000);
+  }
+  throw new Error("Backup postponed: ingestion did not finish within the coordination window");
+}
+
+async function runDailyBackup(env) {
+  if (!env.DB || !env.BACKUPS || !env.D1_EXPORT_TOKEN) {
+    throw new Error("Daily backup requires DB, BACKUPS and D1_EXPORT_TOKEN bindings");
+  }
+  const currentBytes = await getBackupStorageBytes(env.BACKUPS);
+  const beforeDecision = getBackupStorageDecision(currentBytes, 0);
+  if (beforeDecision.warning) console.warn("NewsML R2 backup storage warning: at or above 6 GiB", beforeDecision);
+  if (!beforeDecision.allowed) throw new Error("Backup stopped: R2 storage is at or above the 8 GiB ceiling");
+
+  const acquired = await acquireBackupLock(env.BACKUPS);
+  if (!acquired) {
+    console.warn("NewsML backup skipped: another active backup lock exists");
+    return { status: "skipped", reason: "backup_lock_active" };
+  }
+
+  try {
+    await waitForIngestionToFinish(env);
+    const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
+      env.CLOUDFLARE_ACCOUNT_ID + "/d1/database/" + env.D1_DATABASE_ID + "/export";
+    const headers = {
+      "authorization": "Bearer " + env.D1_EXPORT_TOKEN,
+      "content-type": "application/json"
+    };
+    let payload = { output_format: "polling", dump_options: { compatibility: "d1" } };
+    let exportResult;
+    const deadline = Date.now() + 12 * 60 * 1000;
+    while (Date.now() < deadline) {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error("D1 export API HTTP " + response.status);
+      const api = await response.json();
+      if (!api.success || !api.result) throw new Error("D1 export API returned an unsuccessful response");
+      exportResult = api.result;
+      if (exportResult.status === "error") throw new Error("D1 export failed: " + (exportResult.error || "unspecified error"));
+      if (exportResult.status === "complete") break;
+      if (!exportResult.at_bookmark) throw new Error("D1 export polling response omitted at_bookmark");
+      payload = { output_format: "polling", current_bookmark: exportResult.at_bookmark };
+      await sleep(5000);
+    }
+    if (exportResult?.status !== "complete" || !exportResult.result?.signed_url) {
+      throw new Error("D1 export did not complete within the 12-minute polling window");
+    }
+
+    const download = await fetch(exportResult.result.signed_url);
+    if (!download.ok) throw new Error("D1 export download HTTP " + download.status);
+    const expectedBytes = Number(download.headers.get("content-length"));
+    if (!Number.isSafeInteger(expectedBytes) || expectedBytes <= 0) {
+      throw new Error("D1 export download omitted a valid Content-Length; refusing an unbounded upload");
+    }
+    const storageBytes = await getBackupStorageBytes(env.BACKUPS);
+    const decision = getBackupStorageDecision(storageBytes, expectedBytes);
+    if (decision.warning) console.warn("NewsML R2 backup storage warning: projected usage is at or above 6 GiB", decision);
+    if (!decision.allowed) throw new Error("Backup upload stopped: projected R2 storage would reach the 8 GiB ceiling");
+
+    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const key = BACKUP_PREFIX + timestamp + ".sql";
+    const sourceEtag = download.headers.get("etag") || "";
+    const stored = await env.BACKUPS.put(key, download.body, {
+      httpMetadata: { contentType: "application/sql" },
+      customMetadata: {
+        database: env.D1_DATABASE_NAME || "indrastra-newsml",
+        exportedAt: new Date().toISOString(),
+        sourceFilename: exportResult.result.filename || "d1-export.sql",
+        sourceEtag
+      }
+    });
+    const head = await env.BACKUPS.head(key);
+    if (!head || Number(head.size) !== expectedBytes) {
+      await env.BACKUPS.delete(key);
+      throw new Error("R2 backup verification failed: uploaded object size does not match export size");
+    }
+    if (sourceEtag && stored?.etag && sourceEtag.replaceAll('"', '') !== stored.etag.replaceAll('"', '')) {
+      await env.BACKUPS.delete(key);
+      throw new Error("R2 backup verification failed: source and destination ETags differ");
+    }
+    const manifest = {
+      status: "complete",
+      database: env.D1_DATABASE_NAME || "indrastra-newsml",
+      object: key,
+      filename: exportResult.result.filename || null,
+      bytes: expectedBytes,
+      sourceEtag: sourceEtag || null,
+      destinationEtag: stored?.etag || head.etag || null,
+      exportedAt: new Date().toISOString(),
+      retentionDays: 30,
+      integrity: "size-and-etag-verified"
+    };
+    await env.BACKUPS.put(key + ".manifest.json", JSON.stringify(manifest, null, 2), {
+      httpMetadata: { contentType: "application/json" }
+    });
+    console.log("NewsML daily D1 backup completed", manifest);
+    return manifest;
+  } finally {
+    await env.BACKUPS.delete(BACKUP_LOCK_KEY);
+  }
+}
+
 const FEED_URL = "https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=25";
 const SOURCE = "indrastra-blogger";
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data, null, 2), {
@@ -163,6 +319,17 @@ export function generateNewsMLG2(article) {
 }
 
 async function ingest(env) {
+  if (env.BACKUPS) {
+    const lockObject = await env.BACKUPS.get(BACKUP_LOCK_KEY);
+    if (lockObject) {
+      let lock;
+      try { lock = await lockObject.json(); } catch { lock = null; }
+      if (Number(lock?.expiresAt || 0) > Date.now()) {
+        return { status: "skipped", reason: "daily D1 backup in progress" };
+      }
+      await env.BACKUPS.delete(BACKUP_LOCK_KEY);
+    }
+  }
   if (!env.DB) throw new Error("D1 binding DB unavailable");
 
   // Close abandoned runs so they remain visible as failures, not permanently "running".
@@ -180,6 +347,18 @@ async function ingest(env) {
   const started = new Date().toISOString();
   const run = await env.DB.prepare("INSERT INTO sync_runs (source,started_at,status) VALUES (?,?,'running')").bind(SOURCE,started).run();
   const runId = run.meta.last_row_id;
+  if (env.BACKUPS) {
+    const lockObject = await env.BACKUPS.get(BACKUP_LOCK_KEY);
+    if (lockObject) {
+      let lock;
+      try { lock = await lockObject.json(); } catch { lock = null; }
+      if (Number(lock?.expiresAt || 0) > Date.now()) {
+        await env.DB.prepare("UPDATE sync_runs SET completed_at=?,status='completed',error_message='Skipped because a D1 backup lock became active before ingestion began' WHERE id=?")
+          .bind(new Date().toISOString(), runId).run();
+        return { status: "skipped", reason: "daily D1 backup lock acquired", runId };
+      }
+    }
+  }
   let seen=0, created=0, updated=0, pagesFetched=0;
 
   try {
@@ -346,6 +525,11 @@ export default {
     return json({ error: "not_found" }, 404);
   },
   async scheduled(event, env, ctx) {
+    if (event.cron === "0 2 * * *") {
+      ctx.waitUntil(runDailyBackup(env).then(result => console.log("NewsML daily backup:", result))
+        .catch(error => console.error("NewsML daily backup failed:", error)));
+      return;
+    }
     ctx.waitUntil(ingest(env).then(result=>console.log("NewsML ingestion:",result)).catch(error=>console.error("NewsML ingestion failed:",error)));
   }
 };
