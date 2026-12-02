@@ -2,7 +2,7 @@
 
 ## Scope
 
-Read-only inspection of the Cloudflare Worker configuration and the production D1 database. No production records, cursor values, schedules or Worker settings were changed during this audit.
+Read-only inspection of the Cloudflare Worker configuration and production D1 database, plus a live fetch of the Blogger Atom page at the persisted continuation URL. The audit did not alter production records, cursor values, schedules or Worker settings.
 
 ## Verified live configuration
 
@@ -11,11 +11,10 @@ Read-only inspection of the Cloudflare Worker configuration and the production D
 | Worker | `indrastra-newsml` |
 | D1 database | `indrastra-newsml` |
 | D1 binding | `DB` |
-| Public hostname | `newsml.indrastra.com` (configured in project deployment records) |
 | Cron | `*/5 * * * *` |
 | Observability | Enabled |
 | Persistent invocation logs | Enabled |
-| Trace persistence | Enabled; tracing disabled |
+| Trace persistence | Enabled; trace collection disabled |
 
 ## D1 snapshot
 
@@ -24,69 +23,85 @@ Read-only inspection of the Cloudflare Worker configuration and the production D
 | `articles` | 4,971 |
 | `article_identifiers` | 4,971 |
 | `article_versions` | 4,992 |
-| `sync_runs` | 293 |
+| `sync_runs` | 294 |
 
-The current ingestion state is:
+Data-integrity checks:
 
-- Source: `indrastra-blogger`
-- `backfill_complete`: `0`
-- `next_url`: Blogger feed URL with `start-index=3001`
-- State updated: 2026-12-02 14:51:33 UTC
+- Duplicate Blogger source IDs: 0.
+- Blogger articles missing a Blogger identifier: 0.
+- Articles missing an article-version row: 0.
 
-Latest inspected synchronization run:
+## Backfill cursor verification
 
-- Run #293
-- Started: 2026-12-02 14:50:39 UTC
-- Completed: 2026-12-02 14:51:33 UTC
+At the first live audit point, `ingestion_state.next_url` pointed to Blogger `start-index=3001`, with `backfill_complete=0`.
+
+A live fetch of that exact Atom URL returned:
+- 100 entry elements.
+- A `rel="next"` link whose exact continuation URL contains `start-index=3101`.
+- A `rel="previous"` link containing `start-index=2901`.
+
+All 100 Blogger source IDs from page 3001 were found in production D1. This explains why processing that page did not create or update article records: it was an already-imported page.
+
+Sync run #294 then completed:
+- Started: 2026-12-02 14:55:40 UTC
+- Completed: 2026-12-02 14:56:58 UTC
 - Status: `completed`
 - Entries seen: 100
 - Articles created: 0
 - Articles updated: 0
 - Error: none
 
-The previous project snapshot recorded a cursor of `start-index=3301`. The current cursor at `start-index=3001` is lower. This discrepancy must be resolved before claiming that the backfill is advancing. Several recent runs also processed 100 entries without creating or updating records. That may be expected for already-imported pages, but in combination with the cursor discrepancy it warrants investigation of the exact pagination links returned by Blogger.
+Immediately after run #294, production D1 showed `next_url=start-index=3101` and `backfill_complete=0`. The cursor therefore advanced from 3001 to 3101 after the page was fully processed.
+
+An earlier documentation snapshot reported `start-index=3301`. That value could not be corroborated against the live sync history during this audit. It is treated as an unverified/stale snapshot, not proof of a current cursor regression. The backfill remains in progress.
 
 ## Code and standards findings
 
-1. The repository Worker and deployed Worker both contain the legacy XML generator using `standardversion="2.33"` and a version-specific namespace.
-2. The declared target is NewsML-G2 2.36, which uses the News Architecture namespace `http://iptc.org/std/nar/2006-10-01/`.
-3. The XML route is not validated against the official 2.36 Power schema.
-4. Catalog 42 is the target catalog and must be pinned locally/cached; do not make public XML delivery depend on an unversioned remote catalog fetch.
-5. The current API and ingestion code have no automated regression test suite in the repository.
-6. The current D1 baseline contains `articles`, `article_identifiers`, `article_versions`, `sync_runs` and `ingestion_state`. Preserve this live schema and data; use additive migrations only.
+The production Worker still runs the previous XML generator, which emits NewsML-G2 2.33. The project target is NewsML-G2 2.36 with IPTC Catalog 42.
 
-## Required remediation order
+The remediation branch `fix/backfill-newsml-236` now contains:
+- Forward-only pagination cursor validation.
+- Validation that continuation URLs remain on the same approved feed identity.
+- Repeated-page URL detection.
+- Compare-and-swap D1 cursor updates so stale or concurrent invocations cannot overwrite a newer cursor.
+- A NewsML-G2 2.36 Power generator using the News Architecture namespace.
+- Pinned official IPTC 2.36 Power XSD, its `xml.xsd` dependency and Catalog 42.
+- Node unit tests, an XML fixture generator, XSD/catalog validation and a GitHub Actions workflow.
 
-### P0 — Backfill correctness
-- Capture and compare the exact Blogger `rel="next"` URL from each response.
-- Confirm that `start-index` advances monotonically; detect repeated or regressed cursors and fail the run without overwriting a higher-watermark cursor.
-- Confirm the Blogger feed's pagination semantics and final-page behavior.
-- Reconcile unique source IDs, canonical URLs, missing identifiers, missing version-1 rows and duplicate source identities.
-- Do not infer expected unique article count from Blogger's reported feed total.
+These changes are in the repository branch and are not yet deployed to production. The public XML endpoint remains on the existing 2.33 implementation until the branch passes CI, is reviewed and is deployed.
+
+## Required remaining work
+
+### P0 — Backfill
+- [x] Verify the exact live Blogger `rel="next"` link at the current cursor.
+- [x] Verify the 100 entries at cursor 3001 already exist in D1.
+- [x] Verify run #294 completed and advanced the cursor to 3101.
+- [x] Add forward-only cursor checks and compare-and-swap cursor writes on the remediation branch.
+- [ ] Continue historical backfill to the terminal page.
+- [ ] Reconcile unique source IDs and canonical URLs against the completed source archive.
+- [ ] Verify incremental ingestion after backfill completion.
 
 ### P1 — NewsML-G2 2.36
-- Pin the official IPTC 2.36 Power XSD and all dependencies from the official release.
-- Pin Catalog 42 and document its checksum and source URL.
-- Implement a standards-conformant `newsItem` mapping using the News Architecture namespace, mandatory item metadata, catalog reference and correct date/time formats.
-- Add schema validation and golden fixtures based on official 2.36 examples.
-- Only then remove the prototype warning from the API and public site.
+- [x] Pin the official IPTC 2.36 Power schema and its XML schema dependency.
+- [x] Pin IPTC Catalog 42.
+- [x] Implement a 2.36 Power NewsItem generator on the remediation branch.
+- [x] Add a generated XML fixture and validation scripts.
+- [ ] Pass GitHub Actions and schema validation.
+- [ ] Review and merge the remediation branch.
+- [ ] Deploy the updated Worker and verify public XML output.
 
-### P2 — Automated quality
-- Add parser tests for namespaced Atom, escaped text, CDATA, missing optional values, malformed entries and alternate links.
-- Add route tests for methods, missing records, pagination limits, escaping and XML content type.
-- Add ingestion tests for duplicate handling, updates, version history, retry safety, stale-run recovery, invalid redirects and cursor regression.
-- Run tests and schema validation in GitHub Actions.
-
-### P3 — Operations and release
-- Add failure and no-progress alerts.
-- Document backup/export and restore procedures.
-- Verify public health, discovery, list, detail and XML routes externally.
-- Restore the six-hour schedule only after backfill is complete and reconciled.
-- Complete a production-readiness checklist and update the public landing page from verified live state.
+### P2 — Automated quality and operations
+- [x] Add parser/pagination and XML generator unit tests.
+- [x] Add GitHub Actions CI.
+- [ ] Add ingestion integration tests against a staging D1 database.
+- [ ] Add failure and no-progress alerts.
+- [ ] Document backup/export and restore procedures.
+- [ ] Verify all public routes externally after deployment.
 
 ## Safety constraints
 
 - No destructive D1 migration or reset.
-- No cursor advancement or manual cursor repair without validating the source pagination chain.
-- No change to the active five-minute cron until backfill behavior is understood.
-- No claim of NewsML-G2 conformance before the 2.36 XSD test passes.
+- No manual cursor change was made.
+- The five-minute schedule was left unchanged.
+- Production Worker deployment is held until CI and review pass.
+- Do not claim backfill completion or standards conformance before the relevant live checks pass.
