@@ -17,13 +17,13 @@ The Worker is deployed via the Cloudflare API. The repository's `wrangler.toml` 
 - `/api/v1` — endpoint discovery
 - `/api/v1/articles` — published articles
 - `/api/v1/articles/{id}` — article detail
-- `/article/{id}.xml` — legacy NewsML-G2 2.33 prototype until the 2.36 remediation branch is reviewed and deployed
+- `/article/{id}.xml` — legacy NewsML-G2 2.33 implementation until PR #3 is merged and deployed
 
 ## Scheduled ingestion
 
 - Current cron: `*/5 * * * *` (every five minutes, UTC) while historical backfill is in progress.
 - The importer processes one feed page per scheduled run and persists its continuation URL in `ingestion_state`.
-- After backfill completion, the importer is intended to continue with one-page incremental checks.
+- After backfill completion, the importer checks only the newest feed page and retains `backfill_complete=1`; this behavior is covered by the remediation code.
 - Restore the normal six-hour cron (`0 */6 * * *`) only after the historical archive is complete and reconciled.
 - Do not report backfill completion without successful `sync_runs` records, monotonic cursor advancement and source-record reconciliation.
 
@@ -37,6 +37,7 @@ D1 inspection:
 - No duplicate Blogger source IDs.
 - No Blogger articles missing identifiers.
 - No articles missing version records.
+- No articles missing publication/update timestamps or body text.
 - Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3101`.
 
 Run #294 processed the page at start-index 3001, saw 100 entries, created/updated zero because all 100 source IDs were already in D1, and completed successfully. The cursor advanced to 3101. The earlier recorded 3301 value could not be corroborated and is treated as stale/unverified.
@@ -47,17 +48,14 @@ Cloudflare configuration:
 - Persistent invocation logs are enabled.
 - Trace persistence is enabled, while trace collection is disabled.
 
-## Remediation branch
+## NewsML-G2 2.36 remediation
 
-Branch `fix/backfill-newsml-236` adds:
-- Forward-only Blogger pagination validation.
-- Feed identity/host checks and repeated-page URL detection.
-- Compare-and-swap D1 cursor writes to prevent stale/concurrent cursor overwrites.
+PR #3 adds:
 - NewsML-G2 2.36 Power XML generation.
 - Official IPTC 2.36 Power XSD, its `xml.xsd` dependency and Catalog 42.
-- Unit tests, generated XML fixture and GitHub Actions schema validation.
+- Node unit tests, generated XML fixture and GitHub Actions schema/catalog validation.
 
-These changes are not deployed yet. Production remains on the previous 2.33 XML generator until the branch passes CI and review.
+GitHub Actions CI passed on 2 December 2026: all eight Node tests and the generated NewsItem XSD/Catalog checks succeeded. PR #3 remains open for final review/merge. These changes are not deployed yet. Production remains on the previous 2.33 XML implementation until deployment.
 
 ## Deployment cautions
 
