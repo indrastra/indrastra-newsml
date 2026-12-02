@@ -69,7 +69,7 @@ test("generates NewsML-G2 2.36 XML with stable identity, versioning and escaped 
   assert.match(output, /conformance="power"/);
   assert.match(output, /version="3"/);
   assert.match(output, /catalog\.IPTC-G2-Standards_42\.xml/);
-  assert.match(output, /qcode="ninat:article"/);
+  assert.match(output, /qcode="ninat:text"/);
   assert.match(output, /qcode="stat:usable"/);
   assert.match(output, /Trade &amp; technology &lt;outlook&gt;/);
   assert.match(output, /A &lt;sample&gt; &amp; body\./);
