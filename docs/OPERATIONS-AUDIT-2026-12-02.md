@@ -176,3 +176,25 @@ Cloudflare persistent Worker telemetry confirms the five-minute Cron is firing n
 A post-deployment content review found two stale phrases in the landing page: recovery was still described as under investigation, and the run #47 test count was stated as ten. Both Worker-served and static landing-page sources now state that stale-run recovery was verified at 15:30:39 UTC and that run #47 passed eleven unit tests. The correction is documentation/UI copy only; ingestion logic is unchanged.
 
 Current Worker version: `e3a02d79-2453-4bb8-b805-5f226ef476ce` (version 27); deployment ID: `dab77657-028c-4e1d-b9f0-4173a65cdaf1`.
+
+
+## Backfill continuation and Worker version 28 — 2 December 2026, 15:36 UTC
+
+- Run #299 started at 15:35:40.244 UTC and completed at 15:36:01.764 UTC.
+- It processed 25 entries from `start-index=3326`, created 0 and updated 0 records, and advanced the persisted cursor to `start-index=3351&max-results=25`.
+- D1 now contains 4,971 articles, 4,971 identifiers, 4,992 versions and 299 sync runs. `backfill_complete=0`.
+- The public health endpoint returned HTTP 200/status=ok and reported run #299 completed, cursor 3351.
+- The Worker landing-page copy correction was deployed as version `8595d320-abe6-4e5d-9fa1-da49e94ba539` (version number 28), deployment ID `ccf742fb-ea73-4c0e-8975-cc9595e1cdd6`. Five-minute cron, D1 binding, APP_ENV, compatibility date and observability settings were preserved.
+- External smoke tests after deployment: `/` HTTP 200, `/health` HTTP 200, `/article/1.xml` HTTP 200 with the IPTC NewsML-G2 media type. The landing page no longer states that stale-run recovery is under investigation and now refers to all eleven tests.
+- Historical backfill and the provisional 247-entry source reconciliation difference remain open under issue #8.
+
+
+## Later backfill and integrity check — 2 December 2026, 15:45 UTC
+
+- Run #301 completed at 15:45:54.139 UTC after processing 25 entries from start-index 3376; cursor advanced to 3401.
+- Run #300 also completed successfully at 15:40:55.369 UTC after processing 25 entries from start-index 3351.
+- D1 counts: 4,971 articles, 4,971 identifiers, 4,992 versions. No D1 data or cursor values were manually edited.
+- Read-only integrity queries found zero duplicate source-ID groups, zero articles without an identifier, and zero orphan identifiers.
+- Live Blogger Atom request for start-index 3401 returned HTTP 200, 25 entries, totalResults=5218 and a rel=next URL advancing to 3426.
+- Production `/health` returned HTTP 200/status=ok and nextStartIndex=3401.
+- PR #11 documentation has been refreshed to this snapshot; backfill/reconciliation remains open under issue #8.
