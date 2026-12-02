@@ -62,9 +62,10 @@ Source feed:
 - The Blogger feed's first response returned 59 entries and exposed a pagination link.
 - Blogger feed metadata reported 5,216 total entries. This count is not yet reconciled against unique, eligible article records.
 - The importer follows Blogger pagination and stores a resumable cursor in the `ingestion_state` table.
-- Historical backfill is intended to process up to two pages per scheduled run; incremental ingestion is intended to process one page per run after backfill completion.
-- Current schedule: every 30 minutes (UTC) during backfill verification.
-- Latest verified operational snapshot: 61 article records, no initialized `indrastra-blogger` cursor and no successful historical page batch.
+- Historical backfill processes one page per scheduled run to stay within Worker CPU limits; incremental ingestion also processes one page per run after backfill completion.
+- Current schedule: every five minutes (UTC) while backfill is in progress.
+- Latest verified operational snapshot (2 December 2026, 10:41 UTC): runs #236–#243 completed successfully, 100 feed entries each; cursor advanced to `start-index=3301`.
+- Current D1 counts: 4,971 articles, 4,971 identifiers and 4,989 versions. The full backfill remains incomplete.
 - Deduplication: canonical URL or Blogger source ID.
 - Version history and synchronization audit: `article_versions` and `sync_runs`.
 - Public API is read-only; ingestion is performed by the scheduled Worker handler. No public write endpoint is exposed.
