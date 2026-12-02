@@ -11,7 +11,7 @@ const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(d
 const xml = (body, status = 200) => new Response(body, {
   status, headers: { "content-type": "application/vnd.iptc.g2.newsitem+xml; charset=utf-8", "cache-control": "no-store" }
 });
-const esc = (s = "") => String(s).replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]/g, "").replace(/[<>&'"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[c]));
+const esc = (s = "") => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/[<>&'"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[c]));
 const decodeXml = (s = "") => String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&apos;/g,"'");
 const cleanText = (s = "") => decodeXml(s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/<[^>]*>/g," ")).replace(/\s+/g," ").trim();
 const tag = (xml, name) => {
