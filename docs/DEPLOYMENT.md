@@ -22,17 +22,43 @@ The Worker is deployed via the Cloudflare API. The repository's `wrangler.toml` 
 ## Scheduled ingestion
 
 - Current cron: `*/5 * * * *` (every five minutes, UTC) while historical backfill is in progress.
-- The importer processes one feed page per scheduled run and persists its continuation URL in `ingestion_state`. This limit was applied to reduce CPU-limit risk.
-- After backfill completion, the importer continues with one-page incremental checks.
+- The importer processes one feed page per scheduled run and persists its continuation URL in `ingestion_state`.
+- After backfill completion, the importer is intended to continue with one-page incremental checks.
 - Restore the normal six-hour cron (`0 */6 * * *`) only after the historical archive is complete and reconciled.
-- Do not report backfill progress or completion without successful `sync_runs` records and a verified advancing cursor.
+- Do not report backfill progress or completion without successful `sync_runs` records, monotonic cursor advancement and source-record reconciliation.
 
-Latest verified operational snapshot (2 December 2026, 10:41 UTC): runs #236–#243 completed successfully, processing 100 entries each. The cursor advanced to `start-index=3301`. D1 contains 4,971 articles, 4,971 identifiers and 4,989 versions. Backfill is still in progress. Blogger feed metadata has reported 5,216 entries, which is not yet reconciled against unique eligible records.
+## Live operational snapshot — 2 December 2026, 14:51 UTC
+
+Cloudflare configuration inspection confirmed:
+- The Worker schedule is `*/5 * * * *`.
+- Worker observability is enabled.
+- Persistent invocation logs are enabled.
+- Trace persistence is enabled, while trace collection itself is disabled.
+
+D1 inspection confirmed:
+- 4,971 articles.
+- 4,971 article identifiers.
+- 4,992 article versions.
+- 293 synchronization runs.
+- Latest inspected run #293 completed at 14:51:33 UTC, saw 100 entries, and created/updated zero articles.
+- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3001`.
+
+An earlier recorded snapshot contained `start-index=3301`. The cursor discrepancy and repeated zero-create/zero-update runs must be investigated before any cursor repair or backfill-completion claim. See [live operations audit](OPERATIONS-AUDIT-2026-12-02.md).
+
+## NewsML-G2 standards deployment gate
+
+The target is NewsML-G2 2.36 and IPTC Catalog 42. The current deployed Worker still emits legacy 2.33 XML and the endpoint is a prototype. Do not promote or advertise the XML as standards-conformant until:
+1. The official IPTC 2.36 Power XSD bundle and dependencies are pinned in the repository.
+2. Catalog 42 is stored locally with source URL and checksum.
+3. The generator is implemented against the 2.36 model.
+4. Golden examples and generated output pass schema validation in automated tests.
+5. The public endpoint is externally checked after deployment.
 
 ## Deployment cautions
 
 1. Never apply the original schema as a destructive reset. The D1 database was inspected and its current schema is preserved.
 2. Use incremental SQL migrations only.
 3. Keep public routes read-only. Add ingestion/write routes only after authentication and authorization design is complete.
-4. XML output must not be described as IPTC schema-valid until tests validate it against official IPTC schemas.
-5. Verify the public hostname and TLS from an external client after deployments.
+4. Do not manually alter `ingestion_state.next_url` until the source pagination chain has been verified.
+5. Do not change the active five-minute schedule until the cursor issue is understood.
+6. Verify the public hostname, TLS, health, API and XML routes from an external client after deployments.
