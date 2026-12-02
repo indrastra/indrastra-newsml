@@ -45,7 +45,7 @@ Run #294 processed the page at start-index 3001, saw 100 entries, created 0 and 
 
 The target is IPTC NewsML-G2 2.36 Power with IPTC Catalog 42. PR #3 contains the new 2.36 NewsItem generator and pinned official schema/catalog resources.
 
-**CI passed on 2 December 2026:** all eight Node tests passed, and the generated XML passed the official 2.36 Power XSD and Catalog 42 alias validation. The production XML route remains on the legacy 2.33 implementation until PR #3 is merged and deployed.
+**CI passed on 2 December 2026:** all ten Node unit tests passed, and the generated XML passed the official 2.36 Power XSD and Catalog 42 alias validation. The production XML route remains on the legacy 2.33 implementation until PR #3 is merged and deployed.
 
 ## Known limitations
 
