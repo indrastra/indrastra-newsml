@@ -142,3 +142,14 @@ At 15:20:42 UTC, the public `/health` endpoint correctly changed to `status=degr
 ### Scheduled recovery timing diagnosis — 2 December 2026, 15:28 UTC
 
 Cloudflare persistent Worker telemetry confirms the five-minute Cron is firing normally. The 15:25:39.881 UTC scheduled invocation returned `status=skipped`, `reason=another ingestion is active`, `activeRunId=297`. Run #297 had started at 15:10:40.285 UTC, so this invocation occurred approximately 0.4 seconds before the importer's 15-minute stale threshold and correctly did not mark it failed. This is a timing boundary, not evidence that Cron stopped. The next scheduled invocation at approximately 15:30:39 UTC should cross the threshold, mark #297 failed and retry from the unchanged cursor. This retry remains to be verified. No D1 data or run status was manually changed.
+
+
+## Automatic stale-run recovery verified — 2 December 2026, 15:30:51 UTC
+
+- Scheduled invocation at 15:30:39.531 UTC automatically marked abandoned run #297 failed at 15:30:38.996 UTC with diagnostic `Recovered stale run after worker interruption`.
+- The same scheduled invocation created run #298 and fetched the retried page at start-index 3301 using `max-results=25`.
+- Run #298 completed at 15:30:51.411 UTC: 25 entries seen, 0 created, 0 updated, no error.
+- The D1 continuation URL advanced monotonically from `start-index=3301` to `start-index=3326&max-results=25`; `backfill_complete=0` remains unchanged.
+- Counts remain 4,971 articles, 4,971 identifiers and 4,992 versions. This is expected because the 25 source IDs were already represented in D1; successful progress is demonstrated by the cursor advance and completed run, not by record creation.
+- Public `/health` returned HTTP 200 with `status=ok`, database connected, run #298 completed and `nextStartIndex=3326`.
+- Recovery is verified. Continue the 5-minute schedule and do not restore the six-hour cadence until the source's terminal page and reconciliation checks are complete.
