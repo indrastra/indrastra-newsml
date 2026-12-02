@@ -21,11 +21,13 @@
 
 ## Milestone 2 — NewsML-G2 conformance
 - [x] Target release decision: NewsML-G2 2.36
-- [ ] Obtain and pin official IPTC 2.36 schema bundle and Catalog 42
+- [ ] Pin official IPTC 2.36 Power schema bundle and dependencies
+- [ ] Pin official IPTC Catalog 42 with checksum
 - [ ] Implement XML generation against pinned schema
 - [ ] Add schema-validation tests and golden XML fixtures
 - [ ] Add controlled NewsCodes mapping
 - [ ] Verify metadata/content mapping and date/time formats
+- [ ] Verify the AI provenance fields available in 2.36 and define editorial policy for their use
 
 ## Milestone 3 — Ingestion
 - [x] Blogger Atom feed parser
@@ -36,32 +38,37 @@
 - [x] Article version records
 - [x] Resumable pagination importer implemented
 - [x] Cursor persistence through the `ingestion_state` table
-- [x] Verify successful historical backfill batches (runs #236–#243; 100 entries each)
-- [x] Verify cursor advances across multiple scheduled runs (latest cursor: start-index=3301)
+- [ ] Resolve live cursor discrepancy/regression (current live cursor start-index=3001; previous recorded cursor start-index=3301)
+- [ ] Verify monotonic cursor advancement and Blogger next-link semantics
 - [ ] Complete and reconcile historical archive backfill
 - [ ] Verify incremental ingestion after backfill completion
 - [ ] Robust update/correction handling tests
 - [ ] Retry and failure-resilience improvements
-- [ ] Add ingestion failure alerts
+- [ ] Add ingestion failure and no-progress alerts
 - [ ] Enrich and preserve Blogger labels/categories
 
-**Operational note (2 December 2026, 10:41 UTC):** Eight consecutive scheduled runs (#236–#243) completed successfully, each processing 100 feed entries. The cursor advanced to `start-index=3301`. D1 contains 4,971 articles, 4,971 identifiers and 4,989 versions. The scheduled trigger is every five minutes (UTC), with one feed page per invocation following CPU-limit mitigation. The Blogger feed metadata has reported 5,216 entries; this is not a verified unique-article count. Full archive backfill and reconciliation remain pending.
+**Live audit (2 December 2026, 14:51 UTC):** D1 contains 4,971 articles, 4,971 identifiers and 4,992 versions. There are 293 sync runs. Latest inspected run #293 completed successfully, saw 100 entries, and created/updated zero articles. The current ingestion cursor is start-index=3001 and backfill_complete=0. An earlier project snapshot recorded start-index=3301. This is a material discrepancy; do not claim backfill progress until the source pagination chain and cursor movement have been verified.
 
 ## Milestone 4 — Operations and security
 - [x] Protected-by-design ingestion (scheduled internal handler; no public write route)
 - [ ] Admin authentication/authorization for future controls
 - [ ] Rate limiting and abuse protection
 - [x] Cloudflare Worker observability enabled
-- [ ] Monitoring, logs and error alerting
+- [ ] Monitoring, logs and error/no-progress alerting
 - [ ] Backups and recovery runbook
 - [ ] Production launch checklist and fresh external verification
 - [ ] Restore normal six-hour schedule after historical backfill is complete and reconciled
 
 ## Milestone 5 — Launch readiness
-- [ ] Automated parser/API tests
-- [ ] XML schema validation
+- [ ] Automated parser/API/ingestion tests
+- [ ] XML schema validation against pinned IPTC 2.36 Power XSD
 - [ ] API contract and error handling checks
 - [ ] Feed backfill verified and reconciled
-- [x] Scheduled ingestion verified with successful real runs and advancing cursor
+- [x] Scheduled ingestion has recorded successful runs
+- [ ] Scheduled ingestion proven to advance monotonically through the archive
 - [ ] Monitoring and recovery procedures documented
 - [ ] Final production readiness review
+
+## Release gate
+
+IndraStra NewsML must not be marked production-ready until all Milestone 2 and Milestone 5 checks are complete, the historical backfill is reconciled, and the live public XML output passes the pinned official IPTC 2.36 Power schema.
