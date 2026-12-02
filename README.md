@@ -6,7 +6,7 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 
 ## Current status
 
-**Core service deployed; historical backfill in progress; NewsML-G2 2.36 upgrade under review.**
+**Core service deployed; historical backfill in progress; NewsML-G2 2.36 implementation validated in CI and awaiting merge/deployment.**
 
 The production Worker, custom domain, D1 database and public read-only API are deployed. Scheduled Blogger Atom ingestion is active every five minutes.
 
@@ -25,7 +25,9 @@ The five-minute ingestion schedule remains active. The historical backfill is no
 
 ### NewsML-G2 2.36 upgrade
 
-The production Worker still serves the previous 2.33 XML prototype. The branch `fix/backfill-newsml-236` contains the new 2.36 Power generator, official IPTC 2.36 Power XSD and `xml.xsd` dependency, Catalog 42, unit tests and CI schema validation. The branch must pass CI and review before merge and deployment. Do not describe the currently deployed XML endpoint as 2.36-conformant.
+The production Worker still serves the previous 2.33 XML implementation. PR #3 contains the 2.36 Power generator, official IPTC 2.36 Power XSD and `xml.xsd` dependency, Catalog 42, cursor protections, unit tests and schema/catalog validation.
+
+**GitHub Actions CI passed** on 2 December 2026 (run #31): all eight Node unit tests passed, and the generated NewsItem passed the official IPTC 2.36 Power XSD and Catalog 42 alias validation. The PR remains open for final review and merge. Production deployment and external endpoint verification remain pending.
 
 ## Objectives
 
@@ -53,7 +55,7 @@ The production Worker still serves the previous 2.33 XML prototype. The branch `
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles
 - `GET /api/v1/articles/{id}` — published article record
-- `GET /article/{id}.xml` — currently deployed 2.33 prototype; 2.36 upgrade pending deployment
+- `GET /article/{id}.xml` — currently deployed 2.33 XML implementation; 2.36 upgrade pending deployment
 
 See [API documentation](docs/API.md).
 
@@ -69,7 +71,7 @@ Source feed:
 - Deduplication uses canonical URL or Blogger source ID.
 - Version history and synchronization audit are stored in `article_versions` and `sync_runs`.
 - Public API is read-only; ingestion is performed by the scheduled Worker handler. No public write endpoint is exposed.
-- Forward-only cursor validation and compare-and-swap cursor updates are included in the remediation branch; production deployment is pending review.
+- Forward-only cursor validation, page-size progression checks, feed identity validation and compare-and-swap cursor updates are included in PR #3; production deployment is pending.
 
 ## Standards resources
 
@@ -79,7 +81,7 @@ Official IPTC resources are pinned under [standards/](standards/README.md):
 - XML namespace dependency
 - IPTC Catalog 42
 
-The generated NewsItem is tested against the local XSD and catalog aliases in CI. The official IPTC standard is published under CC BY 4.0; source attribution and notices are retained.
+The generated NewsItem passes the local XSD and Catalog 42 alias checks in CI. The official IPTC standard is published under CC BY 4.0; source attribution and notices are retained.
 
 ## Independence and identity
 
