@@ -59,7 +59,7 @@ A run with entries seen and zero created/updated is not automatically a failure.
 6. Correct the importer code or upstream feed issue; do not bypass the cursor checks.
 7. Allow the next scheduled invocation to retry from the last committed cursor.
 
-The health endpoint reports a running run as degraded after ten minutes. The importer marks abandoned runs older than 15 minutes as failed on a later invocation. The cursor is committed only after a page has been processed. The deployed implementation uses compare-and-swap updates so stale/concurrent invocations cannot overwrite a newer cursor.
+The health endpoint reports a running run as degraded after ten minutes. The importer requests up to 25 entries per Blogger page to reduce response size and execution time. The public health endpoint reports a run as degraded after ten minutes; the importer marks abandoned runs older than 15 minutes as failed on a later invocation. The cursor is committed only after a page has been processed. The deployed implementation uses compare-and-swap updates so stale/concurrent invocations cannot overwrite a newer cursor.
 
 If a page contains malformed or unsupported entries, the run fails and the cursor is left unchanged. Correct the parser or handle the exceptional entry explicitly before retrying.
 
