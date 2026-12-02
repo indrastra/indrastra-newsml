@@ -101,3 +101,15 @@ PR #3 (`fix/backfill-newsml-236`) was merged and its implementation deployed to 
 - The five-minute schedule was left unchanged.
 - Production Worker deployment is held until final review and merge.
 - Do not claim backfill completion before source reconciliation.
+
+
+## Post-deployment verification — 2 December 2026, 15:13 UTC
+
+- Worker version `752a69a8-f0df-4309-b1f1-82f757d10b09` was deployed; deployment ID `112c0151-64e8-4de6-8353-672f1adf7f54`.
+- The D1 binding, compatibility date, observability configuration and five-minute cron were preserved.
+- The one-off D1 SQL export completed before deployment. Long-term backup retention is not yet configured.
+- Live `/health`, `/api/v1`, `/api/v1/articles/1` and `/article/1.xml` requests returned HTTP 200.
+- The live XML response has the NewsML-G2 2.36 News Architecture namespace, `standardversion="2.36"`, and `application/vnd.iptc.g2.newsitem+xml` content type.
+- GitHub Actions run #49 validated the live production NewsItem against the pinned IPTC 2.36 Power XSD and Catalog 42. All checks passed.
+- Latest D1 snapshot: 4,971 articles, 4,971 identifiers, 4,992 versions and 297 sync runs. The cursor is `start-index=3301`, `backfill_complete=0`. Run #297 was still running at the 15:13 UTC check; the last completed run #296 saw 100 entries and created/updated zero records.
+- The five-minute schedule remains active. Historical backfill is still in progress.
