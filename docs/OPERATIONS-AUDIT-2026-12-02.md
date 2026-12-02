@@ -127,3 +127,14 @@ The live Blogger page at start-index 3301 with `max-results=100` was approximate
 Current deployed Worker version: `7ef86542-af47-430a-884d-0999119ea42f`; deployment ID: `7d45f1dc-5754-4d85-8223-61914cd270ca`. The D1 binding, data and five-minute cron remain unchanged. Run #297 was still active at the 15:17 UTC check; its cursor was not manually modified.
 
 At 15:20:42 UTC, the public `/health` endpoint correctly changed to `status=degraded` and marked run #297 as `stale=true` after 602 seconds. The cursor remained at 3301. The scheduled importer recovery threshold is 15 minutes; the next eligible scheduled invocation should mark run #297 failed and retry the same cursor using the 25-entry page limit. No manual database update was made.
+
+
+## Follow-up check — 2 December 2026, 15:25 UTC
+
+- Current Worker version: `7ef86542-af47-430a-884d-0999119ea42f`; deployment: `7d45f1dc-5754-4d85-8223-61914cd270ca`.
+- Cron configuration remains `*/5 * * * *`.
+- D1 remains at 4,971 articles, 4,971 identifiers and 4,992 versions. The cursor is still `start-index=3301`, `backfill_complete=0`.
+- Run #297 is still marked `running`, started at 15:10:40.285 UTC, with zero records seen. At 15:25 UTC it had exceeded the 15-minute stale-run recovery threshold.
+- The public health endpoint returned HTTP 503 and `status=degraded`, correctly reporting run #297 as stale. No subsequent run was visible at the 15:25 UTC check. Automatic recovery is therefore **not yet verified**; no manual D1 cursor or status update was made.
+- Cloudflare R2 bucket listing returned error 10042: R2 must first be enabled through the Cloudflare Dashboard. No existing R2 destination is available to this account session. No bucket was created and no storage or notification cost was incurred.
+- Long-term backup retention and external alert delivery remain blocked on approved storage/retention and notification destinations. The existing one-off SQL export and recovery runbook remain the only verified backup safeguards.
