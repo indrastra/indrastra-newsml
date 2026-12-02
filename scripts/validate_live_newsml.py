@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the live NewsML service and validate a public article against pinned IPTC resources."""
+"""Check live health and validate a public NewsML-G2 2.36 article against pinned IPTC resources."""
 import json
 import os
 import sys
