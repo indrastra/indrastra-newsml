@@ -5,7 +5,8 @@ import {
   buildHealthPayload,
   extractNextPageURL,
   generateNewsMLG2,
-  getStartIndex
+  getStartIndex,
+  getBackupStorageDecision
 } from "../src/index.js";
 
 const current = "https://www.blogger.com/feeds/1461303524738926686/posts/default?alt=atom&start-index=3001&max-results=100";
@@ -124,4 +125,13 @@ test("health payload degrades when a running ingestion exceeds ten minutes", () 
   assert.equal(payload.status, "degraded");
   assert.equal(payload.ingestion.lastRun.stale, true);
   assert.equal(payload.ingestion.lastRun.ageSeconds, 660);
+});
+
+test("backup storage guard warns at 6 GiB and blocks at 8 GiB", () => {
+  const gib = 1024 ** 3;
+  assert.equal(getBackupStorageDecision(5 * gib).warning, false);
+  assert.equal(getBackupStorageDecision(6 * gib).warning, true);
+  assert.equal(getBackupStorageDecision(7 * gib, 1 * gib).allowed, false);
+  assert.equal(getBackupStorageDecision(8 * gib).allowed, false);
+  assert.equal(getBackupStorageDecision(7 * gib, 100).allowed, true);
 });

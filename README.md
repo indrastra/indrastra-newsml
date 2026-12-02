@@ -136,3 +136,9 @@ Issues and support: [GitHub Issues](https://github.com/indrastra/indrastra-newsm
 ## License
 
 MIT License. See [LICENSE](LICENSE). The vendored IPTC standards files retain their own source notices and licensing terms.
+
+## Automated D1 backup (implementation under review)
+
+A daily D1-compatible SQL export is being added for the private R2 bucket `indrastra-newsml-backups`. The intended schedule is 02:00 UTC, alongside the unchanged five-minute ingestion schedule. Backups use the `d1/` prefix and a 30-day lifecycle expiry. The worker enforces a 6 GiB warning threshold and refuses new uploads at an 8 GiB projected storage ceiling.
+
+Until the backup implementation has passed CI, been deployed with its R2 binding, and completed a verified first export, automated backups must be treated as **not active**. See [deployment and backup configuration](docs/DEPLOYMENT.md) and the [recovery runbook](docs/RECOVERY-RUNBOOK.md).

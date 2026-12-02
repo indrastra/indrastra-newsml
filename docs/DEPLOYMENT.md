@@ -98,3 +98,21 @@ A one-off D1 export was completed immediately before deployment. This is a deplo
 - D1 totals remain 4,971 articles, 4,971 identifiers and 4,992 versions.
 - Read-only integrity checks returned zero duplicate source-ID groups, zero articles missing an identifier and zero orphan identifiers.
 - Blogger Atom still reports 5,218 total results; at cursor 3401, 25 entries and a next link to 3426 were confirmed. The feed count difference remains provisional pending terminal-page reconciliation.
+
+## Daily D1 backups to private R2
+
+The backup implementation is being introduced behind the `0 2 * * *` UTC scheduled event. It is separate from the five-minute Blogger ingestion cron.
+
+Required Worker configuration:
+- D1 binding: `DB` (existing).
+- R2 binding: `BACKUPS` → `indrastra-newsml-backups`.
+- Secret: `D1_EXPORT_TOKEN` (Cloudflare API token with Account D1 Edit permission).
+- Variables: `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `D1_DATABASE_NAME`.
+
+The scheduled backup acquires an R2 coordination lock, waits for any active ingestion run to finish, starts a D1-compatible SQL export, and polls the export API until completion. It then streams the signed export URL to the private R2 bucket. Ingestion checks the lock before and immediately after creating its run record, so a backup starting at the same time does not knowingly overlap ingestion. An abandoned lock expires after 20 minutes.
+
+Objects are written under `d1/`; the bucket lifecycle policy expires that prefix after 30 days. The backup checks existing object storage and projected object size before upload. At 6 GiB it logs a storage warning; at 8 GiB it refuses a new upload. The limit is a project-level safeguard, not a Cloudflare billing cap. It does not measure account-wide R2 usage or Class A/B operation usage.
+
+The implementation verifies the uploaded object's size against the export response's Content-Length and writes a JSON manifest. It does not claim a cryptographic SHA-256 verification. Backup failures and storage warnings are currently emitted to Worker logs; email notification is not enabled until the recipient and sending channel are verified.
+
+**Activation rule:** do not enable the daily cron in production until CI passes, the R2 binding and variables are verified, and a first backup has been created and checked. The existing five-minute ingestion cron must remain active during backfill.
