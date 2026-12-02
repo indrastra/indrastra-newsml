@@ -55,7 +55,7 @@ PR #3 is merged. Worker version `7ef86542-af47-430a-884d-0999119ea42f` was deplo
 
 - The production XML endpoint now emits NewsML-G2 2.36 Power NewsItems.
 - The official IPTC 2.36 Power XSD, `xml.xsd` dependency and Catalog 42 are pinned in the repository.
-- GitHub Actions run #47 passed all ten Node tests and local schema/catalog validation.
+- GitHub Actions run #47 passed all eleven Node unit tests and local schema/catalog validation.
 - GitHub Actions run #49 passed live production health and NewsItem validation against the same pinned XSD and Catalog 42.
 - Post-deployment checks confirmed `/health`, `/api/v1`, `/api/v1/articles/1` and `/article/1.xml` returned HTTP 200.
 - The D1 binding, compatibility date, observability configuration and five-minute cron were preserved.
