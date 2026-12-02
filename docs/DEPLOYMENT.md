@@ -56,7 +56,7 @@ PR #3 adds:
 - Official IPTC 2.36 Power XSD, its `xml.xsd` dependency and Catalog 42.
 - Node unit tests, generated XML fixture and GitHub Actions schema/catalog validation.
 
-GitHub Actions CI passed on 2 December 2026: all eight Node tests and the generated NewsItem XSD/Catalog checks succeeded. PR #3 remains open for final review/merge. These changes are not deployed yet. Production remains on the previous 2.33 XML implementation until deployment.
+GitHub Actions CI passed on 2 December 2026: all ten Node unit tests and the generated NewsItem XSD/Catalog checks succeeded. PR #3 remains open for final review/merge. These changes are not deployed yet. Production remains on the previous 2.33 XML implementation until deployment.
 
 See the [recovery and backup runbook](RECOVERY-RUNBOOK.md) for failure triage, cursor recovery, backup/export and restore procedures.
 
