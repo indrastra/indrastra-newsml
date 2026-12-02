@@ -45,6 +45,7 @@ Run #294 processed the page at start-index 3001, saw 100 entries, created/update
 Cloudflare configuration:
 - Worker schedule is `*/5 * * * *`.
 - Worker observability is enabled.
+- The remediation branch adds safe ingestion telemetry to `/health` (backfill mode, next cursor and last run summary); the endpoint does not expose internal error messages.
 - Persistent invocation logs are enabled.
 - Trace persistence is enabled, while trace collection is disabled.
 
