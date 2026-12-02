@@ -15,18 +15,19 @@ Base URL: `https://newsml.indrastra.com`
 
 - Source: IndraStra.com Blogger Atom feed
 - Feed: `https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=100`
-- Scheduled frequency: every 30 minutes (UTC) during historical backfill verification
-- Backfill importer: resumable pagination, intended to process up to two pages per scheduled run
-- Incremental mode: intended to process one page per scheduled run after backfill completion
+- Scheduled frequency: every five minutes (UTC) during historical backfill
+- Backfill importer: resumable pagination, one feed page per scheduled run to stay within Worker CPU limits
+- Incremental mode: one feed page per scheduled run after backfill completion
 - Cursor table: `ingestion_state`
 - Deduplication: canonical URL or Blogger source ID
 - Article versions: stored in `article_versions`
 - Sync audit: `sync_runs`
 - Write access: ingestion runs from the scheduled Worker handler; no public write endpoint is exposed
 
-## Current operational caveat
+## Current operational status (2 December 2026, 10:41 UTC)
 
-The latest checked D1 state contained 61 article records, no initialized `indrastra-blogger` cursor and no successful historical page batch. Blogger's feed metadata reports 5,216 entries, but this is not yet a verified count of unique eligible articles or imported records. Do not assume that historical backfill is progressing until D1 shows successful runs and cursor advancement.
+Eight consecutive scheduled runs (#236–#243) completed successfully, each processing 100 feed entries. The resumable cursor advanced to `start-index=3301`. Current D1 counts are 4,971 articles, 4,971 identifiers and 4,989 article versions. Historical backfill remains in progress and is not yet reconciled. Blogger feed metadata has reported 5,216 entries; this is not a verified count of unique eligible articles.
+
 
 ## Prototype limitations
 
