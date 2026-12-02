@@ -6,23 +6,28 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 
 ## Current status
 
-**Core service deployed; historical backfill and standards conformance are not yet complete.**
+**Core service deployed; historical backfill in progress; NewsML-G2 2.36 implementation validated in CI and awaiting merge/deployment.**
 
-The production Worker, custom domain, D1 database and public read-only API are deployed. The live Cloudflare/D1 audit on 2 December 2026 found:
+The production Worker, custom domain, D1 database and public read-only API are deployed. Scheduled Blogger Atom ingestion is active every five minutes.
 
-- Worker: `indrastra-newsml`; custom hostname: `newsml.indrastra.com`.
-- Scheduled Blogger Atom ingestion: every five minutes (UTC).
-- Worker observability and persistent invocation logs are enabled.
-- D1 contains 4,971 articles, 4,971 article identifiers and 4,992 article versions.
-- There are 293 synchronization-run records. The latest inspected run (#293) completed at 14:51:33 UTC, saw 100 feed entries, and created or updated no articles.
-- The current `ingestion_state.next_url` points to Blogger `start-index=3001`, with `backfill_complete=0`.
-- This cursor differs from the previously documented `start-index=3301`. Cursor regression or a stale/repeated pagination link must be investigated before claiming continued backfill progress.
-- The Blogger feed's reported total-entry metadata is not a verified count of unique, eligible articles.
-- The current Worker source still emits `standardversion="2.33"` and uses a version-specific namespace, despite the project target being NewsML-G2 2.36.
-- The XML endpoint is a prototype and has not passed validation against the official IPTC 2.36 Power schema and Catalog 42.
-- Automated regression tests, schema validation, failure alerting, recovery runbook and production-readiness review remain outstanding.
+Live D1 audit on 2 December 2026:
 
-Do not describe historical backfill as complete, or XML as standards-conformant, until the checks above have passed against live data and the pinned official IPTC resources.
+- 4,971 articles, 4,971 article identifiers and 4,992 article versions.
+- 294 synchronization-run records.
+- No duplicate Blogger source IDs.
+- No Blogger articles missing their identifier.
+- No articles missing a version record.
+- The current continuation URL is `start-index=3101`, with `backfill_complete=0`.
+- Run #294 processed the page at `start-index=3001`: 100 entries seen, 0 created and 0 updated. All 100 source IDs were already present in D1. The run completed successfully and advanced the cursor to 3101.
+- The earlier documentation snapshot showing `start-index=3301` could not be corroborated against the live sync history and is treated as an unverified stale snapshot, not proof of a live cursor regression.
+
+The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor and the latest run summary. It returns a degraded status when the latest sync run failed. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
+
+### NewsML-G2 2.36 upgrade
+
+The production Worker still serves the previous 2.33 XML implementation. PR #3 contains the 2.36 Power generator, official IPTC 2.36 Power XSD and `xml.xsd` dependency, Catalog 42, cursor protections, unit tests and schema/catalog validation.
+
+**GitHub Actions CI passed** on 2 December 2026 (run #43): all ten Node unit tests passed, and the generated NewsItem passed the official IPTC 2.36 Power XSD and Catalog 42 alias validation. The PR remains open for final review and merge. Production deployment and external endpoint verification remain pending.
 
 ## Objectives
 
@@ -39,18 +44,18 @@ Do not describe historical backfill as complete, or XML as standards-conformant,
 - **Runtime:** Cloudflare Workers
 - **Database:** Cloudflare D1
 - **Source ingestion:** IndraStra.com Blogger Atom feed
-- **Structured content standard:** IPTC NewsML-G2 2.36
+- **Target structured content standard:** IPTC NewsML-G2 2.36 Power
 - **Target IPTC catalog:** Catalog 42
 - **Public hostname:** `newsml.indrastra.com`
 
 ## Public API
 
 - `GET /` — project landing page
-- `GET /health` — health check
+- `GET /health` — service/database health, backfill mode, cursor and last synchronization summary (without exposing internal error details)
 - `GET /api/v1` — endpoint discovery
 - `GET /api/v1/articles?limit=20` — list published articles
 - `GET /api/v1/articles/{id}` — published article record
-- `GET /article/{id}.xml` — NewsML-G2 XML prototype (not yet schema-validated)
+- `GET /article/{id}.xml` — currently deployed 2.33 XML implementation; 2.36 upgrade pending deployment
 
 See [API documentation](docs/API.md).
 
@@ -66,8 +71,17 @@ Source feed:
 - Deduplication uses canonical URL or Blogger source ID.
 - Version history and synchronization audit are stored in `article_versions` and `sync_runs`.
 - Public API is read-only; ingestion is performed by the scheduled Worker handler. No public write endpoint is exposed.
+- Forward-only cursor validation, page-size progression checks, feed identity validation and compare-and-swap cursor updates are included in PR #3; production deployment is pending.
 
-**Backfill warning:** the live cursor was `start-index=3001` at the 2 December 2026 audit, while an earlier snapshot recorded `start-index=3301`. Recent runs were completing but created/updated no records. Investigate pagination and verify monotonic cursor movement before treating these runs as evidence of backfill progress.
+## Standards resources
+
+Official IPTC resources are pinned under [standards/](standards/README.md):
+
+- NewsML-G2 2.36 Power XSD
+- XML namespace dependency
+- IPTC Catalog 42
+
+The generated NewsItem passes the local XSD and Catalog 42 alias checks in CI. The official IPTC standard is published under CC BY 4.0; source attribution and notices are retained.
 
 ## Independence and identity
 
@@ -90,11 +104,14 @@ Published content is intended to be publicly readable without registration or AP
 ```
 src/                 Worker application
 migrations/d1/       D1 schema baseline and incremental migrations
-standards/           IPTC schemas, catalogs and mappings
-tests/               Automated tests
+standards/           Pinned IPTC schemas, catalog and mappings
+tests/               Automated tests and generated validation fixtures
+scripts/             Schema and catalog validation
 docs/                Architecture, roadmap, API and operations
 site/                Public landing page source
+.github/workflows/   GitHub Actions CI
 wrangler.toml        Wrangler configuration
+package.json         Node test commands
 ```
 
 ## Standards and documentation
@@ -107,6 +124,8 @@ wrangler.toml        Wrangler configuration
 - [Roadmap](docs/ROADMAP.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Live operations audit](docs/OPERATIONS-AUDIT-2026-12-02.md)
+- [Recovery and backup runbook](docs/RECOVERY-RUNBOOK.md)
+- [Standards resources and validation](standards/README.md)
 
 ## Publisher
 
@@ -116,4 +135,4 @@ Issues and support: [GitHub Issues](https://github.com/indrastra/indrastra-newsm
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE). The vendored IPTC standards files retain their own source notices and licensing terms.
