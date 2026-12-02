@@ -107,7 +107,7 @@ export function generateNewsMLG2(article) {
 <newsItem xmlns="http://iptc.org/std/nar/2006-10-01/" guid="urn:uuid:${esc(article.uuid || article.id)}" version="${version}" standard="NewsML-G2" standardversion="2.36" conformance="power" xml:lang="${esc(language)}">
   <catalogRef href="https://iptc.org/std/catalog/catalog.IPTC-G2-Standards_42.xml"/>
   <itemMeta>
-    <itemClass qcode="ninat:article"/>
+    <itemClass qcode="ninat:text"/>
     <provider><name>IndraStra Global</name></provider>
     <versionCreated>${updated}</versionCreated>
     <firstCreated>${published}</firstCreated>
