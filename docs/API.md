@@ -30,14 +30,14 @@ Base URL: `https://newsml.indrastra.com`
 | Articles | 4,971 |
 | Article identifiers | 4,971 |
 | Article versions | 4,992 |
-| Sync runs | 294 |
+| Sync runs | 297 |
 
 Integrity checks returned zero duplicate Blogger source IDs, zero Blogger articles missing identifiers, zero articles missing version records, zero articles missing publication/update timestamps and zero articles missing body text.
 
 Current ingestion state:
 - Source: `indrastra-blogger`
 - `backfill_complete`: `0`
-- `next_url`: Blogger feed URL containing `start-index=3101`
+- `next_url`: Blogger feed URL containing `start-index=3301`
 
 Run #294 processed the page at start-index 3001, saw 100 entries, created 0 and updated 0. All 100 source IDs were already in D1. The run completed successfully and advanced the cursor to 3101. The earlier documentation snapshot containing 3301 could not be corroborated and is treated as stale/unverified, not as evidence of a current cursor regression.
 
