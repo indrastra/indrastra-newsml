@@ -11,14 +11,14 @@ const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(d
 const xml = (body, status = 200) => new Response(body, {
   status, headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "no-store" }
 });
-const esc = (s = "") => String(s).replace(/[<>&'"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[c]));
+export const esc = (s = "") => String(s).replace(/[<>&'"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[c]));
 const decodeXml = (s = "") => String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&apos;/g,"'");
 const cleanText = (s = "") => decodeXml(s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/<[^>]*>/g," ")).replace(/\s+/g," ").trim();
 const tag = (xml, name) => {
   const re = new RegExp("<(?:[\\w.-]+:)?"+name+"(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?"+name+">","i");
   return (xml.match(re)||[])[1] || "";
 };
-const atomEntries = (feed) => {
+export const atomEntries = (feed) => {
   const entries = feed.match(/<entry(?:\s[^>]*)?>[\s\S]*?<\/entry>/gi) || [];
   return entries.map(e => {
     const id = cleanText(tag(e,"id"));
@@ -35,7 +35,7 @@ const atomEntries = (feed) => {
     return { sourceId:id, title, published, updated, author, url:decodeXml(url), bodyHtml:type==="text"?esc(body):body };
   }).filter(a=>a.sourceId && a.title && a.url);
 };
-const stripHtml = (html="") => cleanText(html.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," "));
+export const stripHtml = (html="") => cleanText(html.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," "));
 const sha256 = async (text) => {
   const bytes = new TextEncoder().encode(text);
   const hash = await crypto.subtle.digest("SHA-256",bytes);
