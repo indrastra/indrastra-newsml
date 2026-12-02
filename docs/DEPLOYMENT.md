@@ -51,7 +51,7 @@ Cloudflare configuration:
 
 ## NewsML-G2 2.36 production deployment
 
-PR #3 is merged. Worker version `752a69a8-f0df-4309-b1f1-82f757d10b09` was deployed on 2 December 2026; deployment ID `112c0151-64e8-4de6-8353-672f1adf7f54`.
+PR #3 is merged. Worker version `7ef86542-af47-430a-884d-0999119ea42f` was deployed on 2 December 2026; deployment ID `7d45f1dc-5754-4d85-8223-61914cd270ca`. This is the current release with the 25-entry page limit and stale-run health detection.
 
 - The production XML endpoint now emits NewsML-G2 2.36 Power NewsItems.
 - The official IPTC 2.36 Power XSD, `xml.xsd` dependency and Catalog 42 are pinned in the repository.
