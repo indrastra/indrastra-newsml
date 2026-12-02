@@ -33,12 +33,12 @@ D1 inspection:
 - 4,971 articles.
 - 4,971 article identifiers.
 - 4,992 article versions.
-- 299 synchronization runs.
+- 301 synchronization runs.
 - No duplicate Blogger source IDs.
 - No Blogger articles missing identifiers.
 - No articles missing version records.
 - No articles missing publication/update timestamps or body text.
-- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3351&max-results=25`.
+- Current ingestion state: `backfill_complete=0`; `next_url` contains `start-index=3401&max-results=25`.
 
 Run #294 processed the page at start-index 3001, saw 100 entries, created/updated zero because all 100 source IDs were already in D1, and completed successfully. The cursor advanced to 3101. The earlier recorded 3301 value could not be corroborated and is treated as stale/unverified.
 
@@ -89,3 +89,12 @@ A one-off D1 export was completed immediately before deployment. This is a deplo
 - Current D1 counts: 4,971 articles, 4,971 identifiers, 4,992 versions and 299 sync runs.
 - Run #299 created/updated zero records because all 25 source IDs already existed. The cursor advancement and completed run confirm successful page progression.
 - The public health endpoint returned HTTP 200/status=ok. Continue the five-minute cron and do not restore the six-hour schedule before terminal-page reconciliation.
+
+
+## Backfill progress update — 2 December 2026, 15:45 UTC
+
+- Runs #300 and #301 completed successfully, each processing 25 entries and advancing the cursor.
+- Latest persisted cursor: `start-index=3401&max-results=25`; `backfill_complete=0`.
+- D1 totals remain 4,971 articles, 4,971 identifiers and 4,992 versions.
+- Read-only integrity checks returned zero duplicate source-ID groups, zero articles missing an identifier and zero orphan identifiers.
+- Blogger Atom still reports 5,218 total results; at cursor 3401, 25 entries and a next link to 3426 were confirmed. The feed count difference remains provisional pending terminal-page reconciliation.
