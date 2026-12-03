@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  assertForwardCursor,
+  assertForwardCursor,\n  decodeArticleCursor,\n  encodeArticleCursor,
   buildHealthPayload,
   extractNextPageURL,
   generateNewsMLG2,
@@ -124,4 +124,18 @@ test("health payload degrades when a running ingestion exceeds ten minutes", () 
   assert.equal(payload.status, "degraded");
   assert.equal(payload.ingestion.lastRun.stale, true);
   assert.equal(payload.ingestion.lastRun.ageSeconds, 660);
+});
+
+test("article cursors round-trip timestamp and numeric ID", () => {
+  const token = encodeArticleCursor("2026-12-03 14:51:07", 5037);
+  assert.deepEqual(decodeArticleCursor(token), { createdAt: "2026-12-03 14:51:07", id: 5037 });
+});
+test("article cursor decoder rejects malformed and invalid payloads", () => {
+  assert.equal(decodeArticleCursor("not-a-cursor"), null);
+  assert.equal(decodeArticleCursor("!".repeat(20)), null);
+  assert.equal(decodeArticleCursor("a".repeat(513)), null);
+  const invalid = btoa(JSON.stringify({ createdAt: "not-a-date", id: 1 })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  assert.equal(decodeArticleCursor(invalid), null);
+  const invalidId = btoa(JSON.stringify({ createdAt: "2026-12-03T00:00:00Z", id: 0 })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  assert.equal(decodeArticleCursor(invalidId), null);
 });
