@@ -26,7 +26,7 @@ footer{background:#0052D0;color:#bfcee1;padding:29px 0;font-size:12px}.foot{disp
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="/" aria-label="IndraStra NewsML"><img class="brandlogo" src="https://raw.githubusercontent.com/indrastra/indrastra-newsml/main/assets/indrastra-newsml-logo-optimized.webp" alt="IndraStra® NewsML" width="1200" height="123" fetchpriority="high" decoding="async" /></a>
-<nav class="navlinks" aria-label="Main navigation"><a href="#overview">Overview</a><a href="#objectives">Objectives</a><a href="#audience">End users</a><a href="#technology">Technology</a><a href="#interfaces">Interfaces</a><a href="#governance">Governance</a><a href="#contact">Contact</a></nav>
+<nav class="navlinks" aria-label="Main navigation"><a href="#overview">Overview</a><a href="#objectives">Objectives</a><a href="#audience">End users</a><a href="#technology">Technology</a><a href="#interfaces">Interfaces</a><a href="#pagination">Archive pagination</a><a href="#governance">Governance</a><a href="#contact">Contact</a></nav>
 </div></header>
 <main>
 <section class="hero"><div class="wrap">
@@ -100,6 +100,43 @@ footer{background:#0052D0;color:#bfcee1;padding:29px 0;font-size:12px}.foot{disp
 <div class="card"><span class="num">05</span><h3>NewsML-G2 XML</h3><p>Access an article's XML representation. Example article: ID 1.</p><p style="margin-top:14px"><a class="btn primary" href="/article/1.xml" target="_blank" rel="noopener">View example NewsML XML</a></p><p style="margin-top:10px"><code>/article/{id}.xml</code></p></div>
 <div class="card"><span class="num">06</span><h3>Source repository</h3><p>Review source code and project documentation.</p><p style="margin-top:14px"><a class="btn primary" href="https://github.com/indrastra/indrastra-newsml" target="_blank" rel="noopener">Open GitHub</a></p></div>
 </div><div class="callout" style="margin-top:20px"><strong>Quick access:</strong> <a href="/health" target="_blank" rel="noopener">Health</a> · <a href="/api/v1" target="_blank" rel="noopener">API</a> · <a href="/api/v1/articles?limit=100" target="_blank" rel="noopener">Articles</a> · <a href="/api/v1/articles/1" target="_blank" rel="noopener">Example article JSON</a> · <a href="/article/1.xml" target="_blank" rel="noopener">Example NewsML XML</a>.</div>
+</div></section>
+<section class="section" id="pagination"><div class="wrap">
+<div class="kicker">07 / Complete archive retrieval</div><h2>Retrieve the full article archive with cursor pagination</h2>
+<p class="lead">The Articles API returns up to 100 records per request. To consume the complete archive, an API client must follow the cursor returned with each page. The API does not return the entire archive in a single response.</p>
+<div class="callout"><strong>Pagination workflow:</strong> Request the first page, read <code>pagination.nextCursor</code>, pass that value unchanged as the <code>cursor</code> query parameter on the next request, and repeat until <code>pagination.hasMore</code> is <code>false</code>. Cursors are opaque; clients should not decode, construct or modify them.</div>
+<div class="tablewrap" style="margin-top:18px"><table><thead><tr><th>Response field</th><th>Meaning</th><th>Client action</th></tr></thead><tbody>
+<tr><td><code>count</code></td><td>Number of records returned in the current page.</td><td>Process the records in <code>items</code>.</td></tr>
+<tr><td><code>pagination.limit</code></td><td>Maximum number of records requested for this page.</td><td>Use a value from 1 to 100; 100 is recommended for bulk retrieval.</td></tr>
+<tr><td><code>pagination.hasMore</code></td><td>Indicates whether another page is available.</td><td>Continue while this value is <code>true</code>.</td></tr>
+<tr><td><code>pagination.nextCursor</code></td><td>Opaque continuation token for the next page; it is <code>null</code> on the final page.</td><td>Pass the exact value as the next request's <code>cursor</code> parameter.</td></tr>
+</tbody></table></div>
+<h3 style="margin:24px 0 8px">Example requests</h3>
+<ul class="list">
+<li>First page: <code>GET /api/v1/articles?limit=100</code></li>
+<li>Next page: <code>GET /api/v1/articles?limit=100&amp;cursor=NEXT_CURSOR</code></li>
+<li>Continue using each response's new <code>pagination.nextCursor</code> until <code>pagination.hasMore</code> is <code>false</code>.</li>
+</ul>
+<h3 style="margin:24px 0 8px">Client implementation example (JavaScript)</h3>
+<pre style="overflow:auto;background:#172b45;color:#edf4ff;padding:18px;border-radius:10px;font-size:12px;line-height:1.55"><code>const base = "https://newsml.indrastra.com/api/v1/articles";
+let cursor = null;
+const allArticles = [];
+
+do {
+  const url = new URL(base);
+  url.searchParams.set("limit", "100");
+  if (cursor) url.searchParams.set("cursor", cursor);
+
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`NewsML API error: ${response.status}`);
+
+  const page = await response.json();
+  allArticles.push(...page.items);
+  cursor = page.pagination.hasMore ? page.pagination.nextCursor : null;
+} while (cursor);
+
+console.log(`Retrieved ${allArticles.length} articles`);</code></pre>
+<div class="callout" style="margin-top:18px"><strong>Important:</strong> Pagination is for public, read-only archive consumption. No registration or API key is required for basic access. The API uses a stable descending order based on record creation time and article ID. See the <a href="https://github.com/indrastra/indrastra-newsml/blob/main/docs/API.md">API documentation</a> for the complete contract.</div>
 </div></section>
 <section class="section alt" id="governance"><div class="wrap">
 <div class="kicker">07 / Access, privacy and governance</div><h2>Public access; operator-controlled ingestion</h2>
