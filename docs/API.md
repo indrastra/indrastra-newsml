@@ -23,7 +23,7 @@ Base URL: `https://newsml.indrastra.com`
 - Sync audit: `sync_runs`
 - Write access: scheduled Worker handler; no public ingestion or administration endpoint is exposed
 
-## Live operational snapshot — 2 December 2026
+## Live operational snapshot — 3 December 2026
 
 | Table | Rows |
 |---|---:|
@@ -51,4 +51,4 @@ The production service now emits IPTC NewsML-G2 2.36 Power with IPTC Catalog 42.
 - Incremental ingestion after backfill completion has not yet been verified in production.
 - Monitoring alerts, backup/restore runbook and final production readiness review remain outstanding.
 
-See [live operations audit](OPERATIONS-AUDIT-2026-12-02.md) and [roadmap](ROADMAP.md).
+See [3 December historical archive reconciliation audit](HISTORICAL-ARCHIVE-RECONCILIATION-2026-12-03.md), [live operations audit](OPERATIONS-AUDIT-2026-12-02.md) and [roadmap](ROADMAP.md).
