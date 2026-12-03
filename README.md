@@ -6,23 +6,20 @@ IndraStra NewsML is an independent structured publishing and content-exchange in
 
 ## Current status
 
-**NewsML-G2 2.36 deployed and live-validated; historical backfill in progress.**
+**Production operational — NewsML-G2 2.36 live; historical pagination complete; incremental ingestion active.**
 
 The production Worker, custom domain, D1 database and public read-only API are deployed. Scheduled Blogger Atom ingestion is active every five minutes.
 
-Live D1 audit on 2 December 2026:
+Production verification on 3 December 2026:
 
-- 4,971 articles, 4,971 article identifiers and 4,992 article versions.
-- 301 synchronization-run records (latest run #301 completed successfully at 15:45:54 UTC; run #298 verified stale-run recovery).
-- No duplicate Blogger source IDs.
-- No Blogger articles missing their identifier.
-- No articles missing a version record.
-- The current continuation URL is `start-index=3401`, with `backfill_complete=0`.
-- The live Blogger Atom feed reports `openSearch:totalResults=5218`; compared with 4,971 stored distinct Blogger source IDs, this leaves a provisional 247-entry difference to reconcile at the terminal page. The feed total is not assumed to equal eligible public articles.
-- Run #294 processed the page at `start-index=3001`: 100 entries seen, 0 created and 0 updated. All 100 source IDs were already present in D1. The run completed successfully and advanced the cursor to 3101.
-- The earlier documentation snapshot showing `start-index=3301` could not be corroborated against the live sync history and is treated as an unverified stale snapshot, not proof of a live cursor regression.
-
-The public health endpoint now exposes safe ingestion telemetry, including backfill state, next cursor, latest run age and stale-run status. It returns HTTP 503 for a failed run or a run still marked active after ten minutes. The importer now requests 25 Blogger entries per page to limit response size and execution time. The health endpoint reports degraded status for failed runs or runs older than ten minutes. Automatic recovery was verified at 15:30:39 UTC: run #297 was marked failed as abandoned and run #298 retried 25 entries. Runs #299, #300 and #301 each fetched 25 entries and advanced the cursor from 3326 to 3401. Both runs completed with zero creates or updates because all source IDs were already represented. The five-minute ingestion schedule remains active. The historical backfill is not complete and must be reconciled before the normal six-hour schedule is restored.
+- D1 contains 5,037 articles, 5,037 article identifiers and 5,059 article versions.
+- `ingestion_state.backfill_complete=1` and `next_url=NULL`; the importer has reached the terminal pagination page and is operating in incremental mode.
+- Latest synchronization run #577 completed successfully at 14:46:06 UTC, fetching 25 entries with no errors.
+- Integrity checks: zero duplicate Blogger source-ID groups, zero duplicate canonical-URL groups, zero articles missing Blogger identifiers, zero orphan identifiers and zero articles missing version records.
+- Production smoke tests returned HTTP 200 for `/`, `/health`, `/api/v1`, `/api/v1/articles?limit=1`, `/api/v1/articles/1` and `/article/1.xml`.
+- The previously reported Blogger `openSearch:totalResults=5218` is not treated as an exact eligible-article count. Its difference from the stored 5,037 unique records remains under reconciliation in [issue #8](https://github.com/indrastra/indrastra-newsml/issues/8).
+- The five-minute schedule remains active pending that source-count reconciliation. Do not change it to six-hour cadence until issue #8's remaining acceptance checks pass.
+- Recurring backups and external alert delivery are not configured. The private R2 bucket has a 30-day lifecycle rule, but no verified backup object or restore test exists.
 
 ### NewsML-G2 2.36 upgrade
 
