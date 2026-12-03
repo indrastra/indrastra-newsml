@@ -49,11 +49,11 @@ The production Worker now serves NewsML-G2 2.36 Power. PR #3 has been merged, an
 - `GET /` — project landing page
 - `GET /health` — service/database health, backfill mode, cursor and last synchronization summary (without exposing internal error details)
 - `GET /api/v1` — endpoint discovery
-- `GET /api/v1/articles?limit=20` — list published articles
+- `GET /api/v1/articles?limit=100` — list published articles with keyset cursor pagination (maximum 100 per request)
 - `GET /api/v1/articles/{id}` — published article record
 - `GET /article/{id}.xml` — deployed NewsML-G2 2.36 Power NewsItem XML
 
-See [API documentation](docs/API.md).
+Pass the opaque `pagination.nextCursor` as `cursor` on the next request until `hasMore=false`. Ordering is deterministic by immutable `created_at DESC, id DESC`. See [API documentation](docs/API.md).
 
 ## Content ingestion
 
