@@ -14,10 +14,10 @@ Production verification on 3 December 2026:
 
 - D1 contains 5,037 articles, 5,037 article identifiers and 5,059 article versions.
 - `ingestion_state.backfill_complete=1` and `next_url=NULL`; the importer has reached the terminal pagination page and is operating in incremental mode.
-- Latest synchronization run #578 completed successfully at 14:51:07 UTC, fetching 25 entries with no errors.
+- Latest synchronization run #584 completed successfully at 15:21:09 UTC, fetching 25 entries with no errors.
 - Integrity checks: zero duplicate Blogger source-ID groups, zero duplicate canonical-URL groups, zero articles missing Blogger identifiers, zero orphan identifiers and zero articles missing version records.
 - Production smoke tests returned HTTP 200 for `/`, `/health`, `/api/v1`, `/api/v1/articles?limit=1`, `/api/v1/articles/1` and `/article/1.xml`.
-- The previously reported Blogger `openSearch:totalResults=5218` is not treated as an exact eligible-article count. Its difference from the stored 5,037 unique records remains under reconciliation in [issue #8](https://github.com/indrastra/indrastra-newsml/issues/8).
+- A live Blogger feed check on 3 December reports `openSearch:totalResults=5219`. The terminal page contains 19 entries, all matched in D1; the 182-record difference from 5,037 unique D1 records is not yet fully classified. See the [3 December reconciliation audit](docs/HISTORICAL-ARCHIVE-RECONCILIATION-2026-12-03.md) and [issue #8](https://github.com/indrastra/indrastra-newsml/issues/8).
 - The five-minute schedule remains active pending that source-count reconciliation. Do not change it to six-hour cadence until issue #8's remaining acceptance checks pass.
 - Recurring backups and external alert delivery are not configured. The private R2 bucket has a 30-day lifecycle rule, but no verified backup object or restore test exists.
 
@@ -119,7 +119,7 @@ package.json         Node test commands
 - [D1 schema](docs/D1-SCHEMA.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Deployment](docs/DEPLOYMENT.md)
-- [Live operations audit](docs/OPERATIONS-AUDIT-2026-12-02.md)
+- [Live operations audit](docs/OPERATIONS-AUDIT-2026-12-02.md)\n- [Historical archive reconciliation audit — 3 December 2026](docs/HISTORICAL-ARCHIVE-RECONCILIATION-2026-12-03.md)
 - [Historical backfill and archive reconciliation issue #8](https://github.com/indrastra/indrastra-newsml/issues/8)
 - [Recovery and backup runbook](docs/RECOVERY-RUNBOOK.md)
 - [Standards resources and validation](standards/README.md)
