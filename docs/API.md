@@ -7,11 +7,11 @@ Base URL: `https://newsml.indrastra.com`
 - `GET /` — project landing page
 - `GET /health` — service/database health, backfill mode, next cursor and latest synchronization summary; returns HTTP 503 when the database is unavailable, the latest run failed or a running run is older than ten minutes
 - `GET /api/v1` — endpoint discovery
-- `GET /api/v1/articles?limit=20` — list published articles (limit 1–100)
+- `GET /api/v1/articles?limit=100` — list published articles (limit 1–100), newest first, with opaque keyset cursor pagination
 - `GET /api/v1/articles/{id}` — published article record by numeric ID
 - `GET /article/{id}.xml` — deployed NewsML-G2 2.36 Power NewsItem XML
 
-## Content ingestion
+## Article archive pagination\n\nThe list endpoint uses keyset pagination to let consumers traverse the full archive without unstable page offsets. The default `limit` is 20 and the maximum is 100. Ordering is deterministic: immutable `created_at DESC, id DESC`.\n\nStart with `GET /api/v1/articles?limit=100`. When `pagination.hasMore` is true, pass `pagination.nextCursor` unchanged as the `cursor` query parameter on the next request: `GET /api/v1/articles?limit=100&cursor={nextCursor}`. Continue until `hasMore` is false. The response contains `items`, `count`, and `pagination` (`limit`, `hasMore`, `nextCursor`). Cursors are opaque; clients must not construct or modify them. Invalid cursors and limits return HTTP 400. Article detail JSON and NewsML-G2 XML endpoints are unchanged.\n\n## Content ingestion
 
 - Source: IndraStra.com Blogger Atom feed
 - Feed: `https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=100`
