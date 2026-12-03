@@ -15,7 +15,7 @@ The Worker is deployed via the Cloudflare API. The repository's `wrangler.toml` 
 Live production checks:
 
 - `/health`, `/`, `/api/v1`, `/api/v1/articles?limit=1`, `/api/v1/articles/1` and `/article/1.xml` returned HTTP 200.
-- `/health` reports `status=ok`, `database=connected`, `mode=incremental`, `backfillComplete=true`, `nextStartIndex=null` and latest run #577 completed.
+- `/health` reports `status=ok`, `database=connected`, `mode=incremental`, `backfillComplete=true`, `nextStartIndex=null` and latest run #578 completed.
 - D1 contains 5,037 articles, 5,037 identifiers and 5,059 versions.
 - Integrity checks found no duplicate Blogger source IDs, duplicate canonical URLs, missing identifiers, orphan identifiers or missing version records.
 - Historical pagination reached its terminal page. The previously reported Blogger feed total of 5,218 remains a separate source-count reconciliation item; see issue #8.
