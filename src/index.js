@@ -49,6 +49,20 @@ const isoDate = (value, fallback) => {
   return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
 };
 
+export function encodeArticleCursor(createdAt, id) {
+  if (typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt)) || !Number.isSafeInteger(Number(id)) || Number(id) < 1) throw new Error("Invalid article cursor values");
+  return btoa(JSON.stringify({ createdAt, id: Number(id) })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+export function decodeArticleCursor(token) {
+  if (typeof token !== "string" || token.length < 8 || token.length > 512 || !/^[A-Za-z0-9_-]+$/.test(token)) return null;
+  try {
+    const base64 = token.replace(/-/g, "+").replace(/_/g, "/");
+    const value = JSON.parse(atob(base64 + "=".repeat((4 - base64.length % 4) % 4)));
+    if (!value || typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt)) || !Number.isSafeInteger(value.id) || value.id < 1) return null;
+    return { createdAt: value.createdAt, id: value.id };
+  } catch { return null; }
+}
+
 export function getStartIndex(value) {
   try {
     const parsed = new URL(value, FEED_URL);
@@ -325,12 +339,27 @@ export default {
         return json({ status: "degraded", service: "IndraStra NewsML", database: "query_failed" }, 503);
       }
     }
-    if (path === "/api/v1") return json({ service: "IndraStra NewsML API", version: "v1", endpoints: ["/health", "/api/v1/articles", "/api/v1/articles/{id}", "/article/{id}.xml"] });
+    if (path === "/api/v1") return json({ service: "IndraStra NewsML API", version: "v1", endpoints: ["/health", "/api/v1/articles?limit=100", "/api/v1/articles/{id}", "/article/{id}.xml"], pagination: { type: "keyset_cursor", parameter: "cursor", order: "created_at_desc_id_desc", maxLimit: 100 } });
     if (!env.DB) return json({ error: "database_unavailable" }, 503);
     if (path === "/api/v1/articles") {
-      const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 20), 1), 100);
-      const rows = await env.DB.prepare("SELECT id, uuid, canonical_url, headline, language, publisher, author, published_at, updated_at, content_type FROM articles WHERE status='published' ORDER BY published_at DESC LIMIT ?").bind(limit).all();
-      return json({ items: rows.results || [], count: (rows.results || []).length });
+      const rawLimit = url.searchParams.get("limit");
+      const limit = rawLimit === null ? 20 : Number(rawLimit);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) return json({ error: "invalid_limit", message: "limit must be an integer from 1 to 100." }, 400);
+      const rawCursor = url.searchParams.get("cursor");
+      const cursor = rawCursor === null ? null : decodeArticleCursor(rawCursor);
+      if (rawCursor !== null && !cursor) return json({ error: "invalid_cursor", message: "The cursor is malformed or invalid." }, 400);
+      const columns = "id, uuid, canonical_url, headline, language, publisher, author, published_at, updated_at, content_type, created_at";
+      const sql = cursor
+        ? `SELECT ${columns} FROM articles WHERE status='published' AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT ?`
+        : `SELECT ${columns} FROM articles WHERE status='published' ORDER BY created_at DESC, id DESC LIMIT ?`;
+      const statement = cursor ? env.DB.prepare(sql).bind(cursor.createdAt, cursor.createdAt, cursor.id, limit + 1) : env.DB.prepare(sql).bind(limit + 1);
+      const result = await statement.all();
+      const fetched = result.results || [];
+      const hasMore = fetched.length > limit;
+      const page = fetched.slice(0, limit);
+      const last = page[page.length - 1];
+      const items = page.map(({ created_at, ...article }) => article);
+      return json({ items, count: items.length, pagination: { limit, hasMore, nextCursor: hasMore && last ? encodeArticleCursor(last.created_at, last.id) : null } });
     }
     const articleMatch = path.match(/^\/api\/v1\/articles\/(\d+)$/);
     if (articleMatch) {
