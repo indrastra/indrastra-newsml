@@ -4,51 +4,89 @@ Base URL: `https://newsml.indrastra.com`
 
 ## Public read endpoints
 
-- `GET /` — project landing page
-- `GET /health` — service/database health, backfill mode, next cursor and latest synchronization summary; returns HTTP 503 when the database is unavailable, the latest run failed or a running run is older than ten minutes
-- `GET /api/v1` — endpoint discovery
-- `GET /api/v1/articles?limit=100` — list published articles (limit 1–100), newest first, with opaque keyset cursor pagination
-- `GET /api/v1/articles/{id}` — published article record by numeric ID
-- `GET /article/{id}.xml` — deployed NewsML-G2 2.36 Power NewsItem XML
+| Method and path | Purpose |
+|---|---|
+| `GET /` | Project landing page |
+| `GET /health` | Service, database and ingestion health |
+| `GET /api/v1` | API discovery |
+| `GET /api/v1/articles?limit=100` | Published article list with cursor pagination |
+| `GET /api/v1/articles/{id}` | Published article detail JSON |
+| `GET /article/{id}.xml` | IPTC NewsML-G2 2.36 Power NewsItem XML |
 
-## Article archive pagination\n\nThe list endpoint uses keyset pagination to let consumers traverse the full archive without unstable page offsets. The default `limit` is 20 and the maximum is 100. Ordering is deterministic: immutable `created_at DESC, id DESC`.\n\nStart with `GET /api/v1/articles?limit=100`. When `pagination.hasMore` is true, pass `pagination.nextCursor` unchanged as the `cursor` query parameter on the next request: `GET /api/v1/articles?limit=100&cursor={nextCursor}`. Continue until `hasMore` is false. The response contains `items`, `count`, and `pagination` (`limit`, `hasMore`, `nextCursor`). Cursors are opaque; clients must not construct or modify them. Invalid cursors and limits return HTTP 400. Article detail JSON and NewsML-G2 XML endpoints are unchanged.\n\n## Content ingestion
+All public endpoints are read-only. No registration or API key is required for basic access.
 
-- Source: IndraStra.com Blogger Atom feed
-- Feed: `https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=100`
-- Scheduled frequency: every five minutes (UTC) during historical backfill
-- Backfill importer: resumable pagination, one feed page of up to 25 entries per scheduled run
-- Cursor table: `ingestion_state`
-- Deduplication: canonical URL or Blogger source ID
-- Article versions: stored in `article_versions`
-- Sync audit: `sync_runs`
-- Write access: scheduled Worker handler; no public ingestion or administration endpoint is exposed
+## Article archive pagination
 
-## Live operational snapshot — 3 December 2026
+The article-list endpoint uses keyset pagination. The default `limit` is 20 and the maximum is 100. Ordering is deterministic: `created_at DESC, id DESC`.
 
-| Table | Rows |
+1. Request `GET /api/v1/articles?limit=100`.
+2. If `pagination.hasMore` is `true`, pass `pagination.nextCursor` unchanged as the `cursor` query parameter on the next request.
+3. Continue until `pagination.hasMore` is `false`.
+
+The cursor is opaque. Clients must not decode, construct or modify it. The response contains `items`, `count` and `pagination` (`limit`, `hasMore`, `nextCursor`). Invalid cursors and limits return HTTP 400.
+
+Example:
+
+```javascript
+const base = "https://newsml.indrastra.com/api/v1/articles";
+let cursor = null;
+const allArticles = [];
+
+do {
+  const url = new URL(base);
+  url.searchParams.set("limit", "100");
+  if (cursor) url.searchParams.set("cursor", cursor);
+
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("NewsML API error: " + response.status);
+
+  const page = await response.json();
+  allArticles.push(...page.items);
+  cursor = page.pagination.hasMore ? page.pagination.nextCursor : null;
+} while (cursor);
+
+console.log("Retrieved " + allArticles.length + " articles");
+```
+
+## Content ingestion
+
+- Source: IndraStra.com Blogger Atom feed.
+- Feed: `https://www.indrastra.com/feeds/posts/default?alt=atom&max-results=25`
+- Production schedule: every five minutes while source reconciliation remains open.
+- Historical importer: resumable Blogger pagination, up to 25 entries per scheduled invocation.
+- Cursor state: `ingestion_state`.
+- Deduplication: canonical URL or Blogger source ID.
+- Version history: `article_versions`.
+- Run audit: `sync_runs`.
+- Write access: scheduled Worker handler only; no public ingestion or administration endpoint is exposed.
+
+## Production snapshot — 3 December 2026
+
+| Measure | Verified value |
 |---|---:|
-| Articles | 4,971 |
-| Article identifiers | 4,971 |
-| Article versions | 4,992 |
-| Sync runs | 297 |
+| Articles | 5,037 |
+| Article identifiers | 5,037 |
+| Article versions | 5,059 |
+| Sync runs | 584 |
+| Duplicate Blogger source-ID groups in D1 | 0 |
+| Duplicate canonical-URL groups in D1 | 0 |
+| Articles missing Blogger identifiers | 0 |
+| Articles missing version records | 0 |
 
-Integrity checks returned zero duplicate Blogger source IDs, zero Blogger articles missing identifiers, zero articles missing version records, zero articles missing publication/update timestamps and zero articles missing body text.
+The production ingestion state is `backfill_complete=1` and `next_url=NULL`. Incremental ingestion is active. Latest observed run #584 completed successfully at 15:21:09 UTC, processing 25 entries without errors.
 
-Current ingestion state:
-- Source: `indrastra-blogger`
-- `backfill_complete`: `0`
-- `next_url`: Blogger feed URL containing `start-index=3301`
+A live Blogger Atom request reported `openSearch:totalResults=5219`. Its terminal page at `start-index=5201` returned 19 entries and no next link; all 19 source IDs were found in D1. The difference between the feed-reported total and D1's 5,037 unique records is 182. The terminal-page check does not classify that difference across the complete source archive. A complete source-ID and canonical-URL set comparison remains open under [issue #8](https://github.com/indrastra/indrastra-newsml/issues/8).
 
-Run #294 processed the page at start-index 3001, saw 100 entries, created 0 and updated 0. All 100 source IDs were already in D1. The run completed successfully and advanced the cursor to 3101. The earlier documentation snapshot containing 3301 could not be corroborated and is treated as stale/unverified, not as evidence of a current cursor regression.
+See the [3 December historical archive reconciliation audit](HISTORICAL-ARCHIVE-RECONCILIATION-2026-12-03.md) for the verified findings and remaining acceptance criteria.
 
 ## NewsML-G2 version target
 
-The production service now emits IPTC NewsML-G2 2.36 Power with IPTC Catalog 42. PR #3 is merged and the Worker deployment is complete. GitHub Actions run #47 passed all ten Node unit tests and local schema/catalog validation. Run #49 validated the live production `/article/1.xml` response against the pinned official 2.36 Power XSD and Catalog 42.
+Production emits IPTC NewsML-G2 2.36 Power with IPTC Catalog 42. The generated XML is validated against the pinned official IPTC 2.36 Power XSD and Catalog 42 in CI.
 
-## Known limitations
+## Known operational limitations
 
-- Historical archive backfill is incomplete.
-- Incremental ingestion after backfill completion has not yet been verified in production.
-- Monitoring alerts, backup/restore runbook and final production readiness review remain outstanding.
+- The 182-record source-feed difference is not yet fully classified.
+- Keep the five-minute ingestion schedule until the complete source-set reconciliation and incremental acceptance checks pass.
+- External failure alerts and a verified recurring backup/restore process remain outstanding.
 
-See [3 December historical archive reconciliation audit](HISTORICAL-ARCHIVE-RECONCILIATION-2026-12-03.md), [live operations audit](OPERATIONS-AUDIT-2026-12-02.md) and [roadmap](ROADMAP.md).
+See the [recovery runbook](RECOVERY-RUNBOOK.md), [historical archive reconciliation audit](HISTORICAL-ARCHIVE-RECONCILIATION-2026-12-03.md) and [roadmap](ROADMAP.md).
