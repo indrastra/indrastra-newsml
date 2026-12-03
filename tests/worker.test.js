@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  assertForwardCursor,\n  decodeArticleCursor,\n  encodeArticleCursor,
+  assertForwardCursor,
+  decodeArticleCursor,
+  encodeArticleCursor,
   buildHealthPayload,
   extractNextPageURL,
   generateNewsMLG2,
