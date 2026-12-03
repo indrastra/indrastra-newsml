@@ -14,7 +14,7 @@ Production verification on 3 December 2026:
 
 - D1 contains 5,037 articles, 5,037 article identifiers and 5,059 article versions.
 - `ingestion_state.backfill_complete=1` and `next_url=NULL`; the importer has reached the terminal pagination page and is operating in incremental mode.
-- Latest synchronization run #577 completed successfully at 14:46:06 UTC, fetching 25 entries with no errors.
+- Latest synchronization run #578 completed successfully at 14:51:07 UTC, fetching 25 entries with no errors.
 - Integrity checks: zero duplicate Blogger source-ID groups, zero duplicate canonical-URL groups, zero articles missing Blogger identifiers, zero orphan identifiers and zero articles missing version records.
 - Production smoke tests returned HTTP 200 for `/`, `/health`, `/api/v1`, `/api/v1/articles?limit=1`, `/api/v1/articles/1` and `/article/1.xml`.
 - The previously reported Blogger `openSearch:totalResults=5218` is not treated as an exact eligible-article count. Its difference from the stored 5,037 unique records remains under reconciliation in [issue #8](https://github.com/indrastra/indrastra-newsml/issues/8).
