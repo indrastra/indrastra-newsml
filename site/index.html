@@ -26,14 +26,14 @@ footer{background:#0052D0;color:#bfcee1;padding:29px 0;font-size:12px}.foot{disp
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="/" aria-label="IndraStra NewsML"><img class="brandlogo" src="https://raw.githubusercontent.com/indrastra/indrastra-newsml/main/assets/indrastra-newsml-logo-optimized.webp" alt="IndraStra® NewsML" width="1200" height="123" fetchpriority="high" decoding="async" /></a>
-<nav class="navlinks" aria-label="Main navigation"><a href="#overview">Overview</a><a href="#objectives">Objectives</a><a href="#technology">Technology</a><a href="#interfaces">Interfaces</a><a href="#governance">Governance</a><a href="#contact">Contact</a></nav>
+<nav class="navlinks" aria-label="Main navigation"><a href="#overview">Overview</a><a href="#objectives">Objectives</a><a href="#audience">End users</a><a href="#technology">Technology</a><a href="#interfaces">Interfaces</a><a href="#governance">Governance</a><a href="#contact">Contact</a></nav>
 </div></header>
 <main>
 <section class="hero"><div class="wrap">
 <div class="eyebrow">An independent publishing infrastructure project by IndraStra Global</div>
 <h1>Structured publishing.<br>Standardized exchange.</h1>
-<p class="sub">An independently operated structured publishing and content-exchange service, now deployed on Cloudflare Workers with a D1-backed read API and scheduled Blogger archive ingestion.</p>
-<div class="actions"><a class="btn primary" href="https://github.com/indrastra/indrastra-newsml">View source repository</a><a class="btn outline" href="#interfaces">Explore service interfaces</a></div>
+<p class="sub">An independently operated, machine-readable news access service. It converts IndraStra's published articles into structured JSON and IPTC NewsML-G2 XML for downstream systems, applications and research workflows.</p>
+<div class="actions"><a class="btn primary" href="/api/v1/articles?limit=100">Access articles API</a><a class="btn outline" href="https://github.com/indrastra/indrastra-newsml/blob/main/docs/API.md">API documentation</a></div>
 <div class="facts">
 <div class="fact"><strong>IPTC NewsML-G2</strong><span>Standards-based content exchange</span></div>
 <div class="fact"><strong>Cloudflare Workers</strong><span>Edge-delivered application</span></div>
@@ -55,20 +55,33 @@ footer{background:#0052D0;color:#bfcee1;padding:29px 0;font-size:12px}.foot{disp
 <div class="card"><span class="num">05</span><h3>Support distribution and discovery</h3><p>Expose structured feeds and article endpoints for downstream publishing, research and content systems.</p></div>
 <div class="card"><span class="num">06</span><h3>Remain interoperable</h3><p>Allow optional mappings to external identifiers and future platforms without making them dependencies.</p></div>
 </div></div></section>
+<section class="section" id="audience"><div class="wrap">
+<div class="kicker">03 / Who can use IndraStra NewsML</div><h2>Built for downstream news and information users</h2>
+<p class="lead">NewsML makes IndraStra's published articles available in structured, machine-readable formats. Its end users are organisations and systems that consume, analyse, index, enrich or republish published news—not third-party publishers submitting content.</p>
+<div class="grid">
+<div class="card"><h3>News aggregators and discovery platforms</h3><p>Retrieve structured article metadata and content for indexing, search, categorisation and discovery.</p></div>
+<div class="card"><h3>Newsrooms and publishing technology</h3><p>Integrate machine-readable article records into newsroom tools, content-management systems and editorial workflows.</p></div>
+<div class="card"><h3>Media monitoring and intelligence services</h3><p>Process article metadata and content for monitoring, topic tracking, entity analysis and media intelligence.</p></div>
+<div class="card"><h3>AI developers and application builders</h3><p>Connect applications, agents and language-model workflows to structured news records through the public API.</p></div>
+<div class="card"><h3>Libraries and research institutions</h3><p>Use structured metadata for discovery, digital collections, research datasets and information services.</p></div>
+<div class="card"><h3>Data platforms and analysts</h3><p>Consume JSON and NewsML-G2 XML for data processing, analytics, archiving and interoperability.</p></div>
+</div>
+<div class="callout" style="margin-top:20px"><strong>Access model:</strong> Public read-only consumption. No user account or API key is required for basic access. Content ingestion into the NewsML service is managed internally by IndraStra; third-party publisher upload, authenticated ingestion and distribution accounts are outside the service scope.</div>
+</div></section>
 <section class="section" id="technology"><div class="wrap">
-<div class="kicker">03 / Technical architecture</div><h2>Independent, modular infrastructure</h2><p class="lead">The standalone service is deployed on Cloudflare Workers. D1 stores service-owned article records and lifecycle metadata; scheduled ingestion currently advances the historical Blogger archive one page per run.</p>
-<div class="arch"><div class="archbox"><b>Content sources</b><small>IndraStra.com / Blogger<br>Future publisher sources</small></div><div class="arr">→</div><div class="archbox"><b>NewsML service</b><small>Ingestion · metadata mapping<br>XML generation · API</small></div><div class="arr">→</div><div class="archbox"><b>Public interfaces</b><small>NewsML-G2 XML<br>JSON · feeds · discovery</small></div></div>
+<div class="kicker">04 / Technical architecture</div><h2>Independent, modular infrastructure</h2><p class="lead">The standalone service is deployed on Cloudflare Workers. D1 stores service-owned article records and lifecycle metadata; scheduled ingestion currently advances the historical Blogger archive one page per run.</p>
+<div class="arch"><div class="archbox"><b>Content sources</b><small>IndraStra.com / Blogger<br>Operator-managed source</small></div><div class="arr">→</div><div class="archbox"><b>NewsML service</b><small>Ingestion · metadata mapping<br>XML generation · API</small></div><div class="arr">→</div><div class="archbox"><b>Public interfaces</b><small>NewsML-G2 XML<br>JSON · feeds · discovery</small></div></div>
 <div class="grid" style="margin-top:20px">
 <div class="card"><h3>Cloudflare Workers</h3><p>HTTP routing, service logic, XML/JSON responses, feed generation and scheduled ingestion tasks.</p></div>
 <div class="card"><h3>Cloudflare D1</h3><p>Independent article records, identifiers, source references, versions and synchronization history.</p></div>
 <div class="card"><h3>Cloudflare KV / Cache</h3><p>Optional caching for public responses and configuration, introduced when justified by operational requirements.</p></div>
 <div class="card"><h3>IPTC NewsML-G2</h3><p>Primary structured news format, with implementation guided by official IPTC schemas, catalogs and NewsCodes.</p></div>
-<div class="card"><h3>Source ingestion</h3><p>Active scheduled ingestion from the IndraStra.com Blogger Atom feed, with resumable pagination, source IDs and canonical URLs retained.</p></div>
+<div class="card"><h3>Source ingestion</h3><p>Operator-managed scheduled ingestion from the IndraStra.com Blogger Atom feed, with resumable pagination, source IDs and canonical URLs retained. No third-party publisher submission portal is offered.</p></div>
 <div class="card"><h3>Validation and testing</h3><p>Automated XML schema checks, metadata tests, endpoint tests and regression tests before production use.</p></div>
 </div>
 </div></section>
 <section class="section alt"><div class="wrap">
-<div class="kicker">04 / Identity and data model</div><h2>Independent article identity</h2><p class="lead">NewsML maintains its own article identity and database. Its internal identity is not a substitute for a persistent identifier such as an ARK or DOI.</p>
+<div class="kicker">05 / Identity and data model</div><h2>Independent article identity</h2><p class="lead">NewsML maintains its own article identity and database. Its internal identity is not a substitute for a persistent identifier such as an ARK or DOI.</p>
 <div class="tablewrap"><table><thead><tr><th>Field</th><th>Role</th><th>Design approach</th></tr></thead><tbody>
 <tr><td>Internal UUID</td><td>Database primary key</td><td>Generated internally and not exposed as the human-facing article reference.</td></tr>
 <tr><td>Public NewsML ID</td><td>Article reference within this service</td><td>Simple numeric public identifier, stable once assigned.</td></tr>
@@ -78,24 +91,24 @@ footer{background:#0052D0;color:#bfcee1;padding:29px 0;font-size:12px}.foot{disp
 </tbody></table></div>
 </div></section>
 <section class="section alt" id="interfaces"><div class="wrap">
-<div class="kicker">05 / Service interfaces</div><h2>Live service interfaces</h2><p class="lead">Access the deployed read-only service endpoints directly. These links provide service health, API discovery, article records and NewsML-G2 2.36 Power XML. The live XML endpoint has passed the official IPTC 2.36 Power XSD and Catalog 42 validation.</p>
+<div class="kicker">06 / Service interfaces</div><h2>Live service interfaces</h2><p class="lead">Downstream users should begin with the public API. The articles endpoint returns published records as JSON; each record can then be retrieved individually as JSON or IPTC NewsML-G2 2.36 Power XML. The API is public and read-only, with no registration or API key required for basic access.</p>
 <div class="grid">
 <div class="card"><span class="num">01</span><h3>Health check</h3><p>Verify the service endpoint.</p><p style="margin-top:14px"><a class="btn primary" href="/health" target="_blank" rel="noopener">Open health check</a></p></div>
-<div class="card"><span class="num">02</span><h3>API discovery</h3><p>Explore the API descriptor and available routes.</p><p style="margin-top:14px"><a class="btn primary" href="/api/v1" target="_blank" rel="noopener">Open API discovery</a></p></div>
-<div class="card"><span class="num">03</span><h3>Ingested articles</h3><p>Browse ingested article records as JSON.</p><p style="margin-top:14px"><a class="btn primary" href="/api/v1/articles?limit=100" target="_blank" rel="noopener">View article list</a></p></div>
+<div class="card"><span class="num">02</span><h3>API discovery</h3><p>Start here to identify the available public endpoints and their routes.</p><p style="margin-top:14px"><a class="btn primary" href="/api/v1" target="_blank" rel="noopener">Open API discovery</a></p></div>
+<div class="card"><span class="num">03</span><h3>Articles API — primary entry point</h3><p>Use this endpoint as the starting point for downstream ingestion. It returns up to 100 published article records per request.</p><p style="margin-top:14px"><a class="btn primary" href="/api/v1/articles?limit=100" target="_blank" rel="noopener">View article list</a></p></div>
 <div class="card"><span class="num">04</span><h3>Article detail JSON</h3><p>Retrieve a single article using its numeric ID. Example article: ID 1.</p><p style="margin-top:14px"><a class="btn primary" href="/api/v1/articles/1" target="_blank" rel="noopener">View example article JSON</a></p><p style="margin-top:10px"><code>/api/v1/articles/{id}</code></p></div>
 <div class="card"><span class="num">05</span><h3>NewsML-G2 XML</h3><p>Access an article's XML representation. Example article: ID 1.</p><p style="margin-top:14px"><a class="btn primary" href="/article/1.xml" target="_blank" rel="noopener">View example NewsML XML</a></p><p style="margin-top:10px"><code>/article/{id}.xml</code></p></div>
 <div class="card"><span class="num">06</span><h3>Source repository</h3><p>Review source code and project documentation.</p><p style="margin-top:14px"><a class="btn primary" href="https://github.com/indrastra/indrastra-newsml" target="_blank" rel="noopener">Open GitHub</a></p></div>
 </div><div class="callout" style="margin-top:20px"><strong>Quick access:</strong> <a href="/health" target="_blank" rel="noopener">Health</a> · <a href="/api/v1" target="_blank" rel="noopener">API</a> · <a href="/api/v1/articles?limit=100" target="_blank" rel="noopener">Articles</a> · <a href="/api/v1/articles/1" target="_blank" rel="noopener">Example article JSON</a> · <a href="/article/1.xml" target="_blank" rel="noopener">Example NewsML XML</a>.</div>
 </div></section>
 <section class="section alt" id="governance"><div class="wrap">
-<div class="kicker">06 / Access, privacy and governance</div><h2>Open discovery; controlled administration</h2>
+<div class="kicker">07 / Access, privacy and governance</div><h2>Public access; operator-controlled ingestion</h2>
 <div class="two"><div><h3>Public access model</h3><ul class="list"><li>Public, read-only access to published article representations and discovery feeds.</li><li>No user registration or API key required for basic public reading in the initial design.</li><li>Rate limiting and abuse controls may be applied to protect service availability.</li></ul></div>
-<div><h3>Restricted operations</h3><ul class="list"><li>Ingestion, metadata modification and reprocessing are restricted to authorized operators.</li><li>Administrative access is separate from public content access.</li><li>Source provenance, modification timestamps and version history are retained as part of the data model.</li></ul></div></div>
-<div class="callout"><strong>Independence:</strong> IndraStra NewsML does not depend on IndraStra ID, IndraStra MCP or the wider Article Registry. Optional integrations may be introduced later through external identifier mappings and documented APIs.</div>
+<div><h3>Restricted operations</h3><ul class="list"><li>Source ingestion, metadata modification and reprocessing are performed by IndraStra NewsML operators; no third-party publisher ingestion accounts or distribution portal are provided.</li><li>Administrative access is separate from public content access.</li><li>Source provenance, modification timestamps and version history are retained as part of the data model.</li></ul></div></div>
+<div class="callout"><strong>Service scope:</strong> NewsML is a downstream access and interoperability layer for published IndraStra content. It is not a publisher onboarding, authenticated submission or third-party distribution-account platform.</div>
 </div></section>
 <section class="section dark" id="contact"><div class="wrap">
-<div class="kicker">07 / Publisher and contact</div><h2>About the publisher</h2><p class="lead">IndraStra NewsML is developed and operated by IndraStra Global Publishing Solutions Inc., the publisher behind IndraStra's digital publishing and information services.</p>
+<div class="kicker">08 / Publisher and contact</div><h2>About the publisher</h2><p class="lead">IndraStra NewsML is developed and operated by IndraStra Global Publishing Solutions Inc., the publisher behind IndraStra's digital publishing and information services.</p>
 <div class="two"><div class="contactbox"><h3>IndraStra Global Publishing Solutions Inc.</h3><p>Publisher and project operator of IndraStra NewsML.</p><p>Website: <a href="https://www.indrastra.com" style="color:#b9d5ff">www.indrastra.com</a><br>Project repository: <a href="https://github.com/indrastra/indrastra-newsml" style="color:#b9d5ff">github.com/indrastra/indrastra-newsml</a></p><p>For project questions, technical issues and collaboration, use the public repository's issue tracker.</p></div>
 <div class="contactbox"><h3>Standards and project resources</h3><p>IPTC: <a href="https://www.iptc.org/" style="color:#b9d5ff">iptc.org</a><br>NewsML-G2 standard: <a href="https://www.iptc.org/standards/newsml-g2/" style="color:#b9d5ff">IPTC NewsML-G2</a><br>Source code and issues: <a href="https://github.com/indrastra/indrastra-newsml" style="color:#b9d5ff">GitHub project</a></p><p>Project documentation and technical specifications will be maintained in the repository.</p></div></div>
 </div></section>
