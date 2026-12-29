@@ -185,12 +185,16 @@ async function ingest(env) {
   if (!env.DB) throw new Error("D1 binding DB unavailable");
 
   // Close abandoned runs so they remain visible as failures, not permanently "running".
+  // started_at is stored as canonical UTC ISO-8601 text. Compare it directly
+  // so the (status, started_at) index can satisfy both predicates without
+  // scanning the historical sync_runs table or applying a function per row.
+  const staleCutoff = "strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes')";
   await env.DB.prepare(
-    "UPDATE sync_runs SET status='failed', completed_at=?, error_message=COALESCE(error_message,'Recovered stale run after worker interruption') WHERE status='running' AND julianday(started_at) <= julianday('now','-15 minutes')"
+    "UPDATE sync_runs SET status='failed', completed_at=?, error_message=COALESCE(error_message,'Recovered stale run after worker interruption') WHERE status='running' AND started_at <= " + staleCutoff
   ).bind(new Date().toISOString()).run();
 
   const active = await env.DB.prepare(
-    "SELECT id FROM sync_runs WHERE status='running' AND julianday(started_at) > julianday('now','-15 minutes') LIMIT 1"
+    "SELECT id FROM sync_runs WHERE status='running' AND started_at > " + staleCutoff + " LIMIT 1"
   ).first();
   if (active) return {status:"skipped",reason:"another ingestion is active",activeRunId:active.id};
 
@@ -355,6 +359,8 @@ export default {
       const cursor = rawCursor === null ? null : decodeArticleCursor(rawCursor);
       if (rawCursor !== null && !cursor) return json({ error: "invalid_cursor", message: "The cursor is malformed or invalid." }, 400);
       const columns = "id, uuid, canonical_url, headline, language, publisher, author, published_at, updated_at, content_type, created_at";
+      // The matching composite index is (status, created_at DESC, id DESC),
+      // allowing both the first page and keyset continuation to avoid sorting/scanning.
       const sql = cursor
         ? `SELECT ${columns} FROM articles WHERE status='published' AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT ?`
         : `SELECT ${columns} FROM articles WHERE status='published' ORDER BY created_at DESC, id DESC LIMIT ?`;
