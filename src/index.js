@@ -268,7 +268,7 @@ async function ingest(env) {
         } else {
           const oldHash = await sha256([existing.headline,existing.body_html,existing.author,existing.published_at,existing.updated_at].join("\n"));
           if (oldHash !== hash) {
-            const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM article_versions WHERE article_id=?").bind(existing.id).first();
+            const count = await env.DB.prepare("SELECT COALESCE(MAX(version_number),0) AS n FROM article_versions WHERE article_id=?").bind(existing.id).first();
             const versionNumber = Number(count?.n || 0) + 1;
             await env.DB.batch([
               env.DB.prepare("UPDATE articles SET headline=?,author=?,published_at=?,updated_at=?,body_html=?,body_text=?,modified_at=CURRENT_TIMESTAMP WHERE id=?")
@@ -278,12 +278,6 @@ async function ingest(env) {
             ]);
             updated++;
           }
-          // Repair missing auxiliary rows left by earlier interrupted writes.
-          await env.DB.batch([
-            env.DB.prepare("INSERT INTO article_identifiers (article_id,scheme,identifier) VALUES (?,'blogger',?) ON CONFLICT(scheme,identifier) DO NOTHING").bind(existing.id,a.sourceId),
-            env.DB.prepare("INSERT INTO article_versions (article_id,version_number,headline,body_html,body_text,metadata_json) SELECT ?,1,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM article_versions WHERE article_id=?)")
-              .bind(existing.id,a.title,a.bodyHtml,text,JSON.stringify({sourceId:a.sourceId,canonicalUrl:a.url,author:a.author,published:a.published,updated:a.updated,hash}),existing.id)
-          ]);
         }
       }
 
